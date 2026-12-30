@@ -298,6 +298,7 @@ PixellmError
 
 | file | shows |
 |---|---|
+| `quickstart.py` | the v1.0 loop: build → `issues()` → fix the flagged pixel → `review()` → export |
 | `hero32.py` | 32×32 hero (grid route) |
 | `hero48.py` | 48×48 knight (hand/window route) |
 | `npc48.py` | 32×48 construct route (`light.py` Figure engine) |
