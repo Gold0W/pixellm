@@ -1,9 +1,9 @@
-"""pixellm v1.2 — deterministic pixel-art toolkit for any canvas size.
+"""pixellm v1.3 — deterministic pixel-art toolkit for any canvas size.
 
 Text is truth; renders are deterministic; findings are structured.
 Start with AGENTS.md (AI agents) or README.md (humans).
 """
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 from .errors import (PixellmError, SpecError, PaletteError, GridError,
                      SizeError, UnknownHouseError, DSLError, UnknownKeyError,
                      UnknownWindowError, HistoryError)
@@ -40,6 +40,7 @@ from .light import pair as fpair, arc_pts as farc, band as fband
 from .dsl import run_dsl, run_file, DSLError
 from .validate import (check, Validation, load_keeps, issues, issue,
                        SEVERITIES, ISSUE_CODES)
+from .layers import Layer, composite, overlap_audit
 from .fix import fix, suggest_merges, MERGE_FLOOR
 from .review import review
 from .tiles import (N, E, S, W, NE, SE, SW, NW, mask_at, mask47, _BLOB47_KEYS,
@@ -82,6 +83,7 @@ __all__ = ["Canvas", "hex_rgba", "mirror_pts", "as_rows",
            "check", "Validation", "load_keeps", "fix", "suggest_merges",
            "MERGE_FLOOR", "review",
            "issues", "issue", "SEVERITIES", "ISSUE_CODES",
+           "Layer", "composite", "overlap_audit",
            "PixellmError", "SpecError", "PaletteError", "GridError",
            "SizeError", "UnknownHouseError", "UnknownKeyError",
            "UnknownWindowError", "HistoryError",

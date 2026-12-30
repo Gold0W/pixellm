@@ -159,7 +159,7 @@ house=None, dry_run=True)` repairs deterministically in place.
 ## The `.txt` format
 
 ```
-# pixellm 1.2.0
+# pixellm 1.3.0
 o = #201722 ink
 s = #e8b07a skin
 S = #b0703f skin shadow
@@ -187,10 +187,10 @@ brightness, no `'o'`) load and draw as-is. Override with `--ink KEY` on the CLI.
 ## Canvas ops (integer, clipped, no AA)
 
 `px · line · thick_line · rect · ellipse · circle · diamond · poly · limb ·
-hband · robe · dither · flood · block · block_mirror · flip_h · flip_v ·
-copy_region · paste_region · recolor · auto_ink · selout · despeckle`, plus
-`snapshot · undo · clone · diff · bbox · window · print_window · rows ·
-fingerprint`.
+hband · robe · dither · flood · block · block_mirror · paste_over · flip_h ·
+flip_v · copy_region · paste_region · recolor · auto_ink · selout ·
+despeckle`, plus `snapshot · undo · clone · diff · bbox · window ·
+print_window · rows · fingerprint`.
 
 - `limb(key, x0,y0, x1,y1, w0,w1)` — tapered polygon between two joints
 - `hband(key, x0,x1, y, thick, sag=1)` — belt/collar/hem with a dip
@@ -200,10 +200,48 @@ fingerprint`.
 - `block(x, y, rows)` — `_` keeps, `.` erases; accepts a newline string or a
   list of rows (`as_rows()` normalizes). 4-neighbourhood, same-key is the
   cluster rule everywhere.
+- `paste_over(x, y, rows, line="shade", cast=None)` — overlap-aware paste:
+  `.` and `_` both stay transparent (the back pixels stay), `line=` paints
+  the internal outline on the back form around the mask (`"shade"` = one ramp
+  step, `"ink"` = the ink key, `None` = no line), `cast=(dx, dy)` adds the 1px
+  contact shadow. Returns `{"painted", "line", "cast"}`.
 - `auto_ink()` — once, at the end; `selout(sides)` softens lit-side ink, and
   reverts a recolor that would strand a lone pixel.
 - Every raster op clips out-of-bounds coordinates; only contract violations
   raise.
+
+## Layering (overlap / occlusion)
+
+The front form owns the overlap edge: draw back-to-front, the front form's
+contour runs through, the back form's outline stops against it.
+
+```python
+c.paste_over(16, 12, GUN_ROWS, line="shade", cast=(1, 1))   # gun over the chest
+c.paste_over(16, 12, HAND_ROWS, line="ink")                 # fingers over the grip
+```
+
+`Layer` + `composite(size, layers, palette, ramps)` build the sprite as a
+back-to-front stack where each layer carries its own `line` / `cast` policy;
+`overlap_audit(layers, size, palette, ramps)` returns structured findings
+(same dict shape as `issues()`) for the two mistakes a render cannot show
+you: `layer_hidden` (a layer covered by the layers after it — a hand drawn
+before the gun it grips) and `overlap_unseparated` (no line, no cast, too
+little value contrast at the boundary).
+
+```python
+from pixellm import Layer, composite, overlap_audit, HERO_PALETTE, HERO_RAMPS
+torso = "tttttttt\ntttttttt\ntttttttt\ntttttttt"
+gun = "mMMMMm\nmMMMMm\ncccccc\ncccccc"
+hand = "sss\nsss"
+layers = [Layer("torso", torso, x=8, y=11, line=None),
+          Layer("gun", gun, x=12, y=10, line="ink", cast=(1, 1)),
+          Layer("hand", hand, x=13, y=12, line="ink")]   # hand AFTER the gun
+c = composite((24, 24), layers, HERO_PALETTE, HERO_RAMPS)
+assert overlap_audit(layers, (24, 24), HERO_PALETTE, HERO_RAMPS) == []
+```
+
+DSL: `over X Y [shade|ink|none] [DX DY]` then `>` rows. Technique, the
+held-gun layer stack and sources: [docs/layering.md](docs/layering.md).
 
 ## Windows, props, recipes
 

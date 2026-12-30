@@ -22,7 +22,7 @@ OUT = ROOT / "pixellm.py"
 # by the modules listed before it
 ORDER = [
     "errors", "style", "canvas", "faces", "parts", "props", "recipes",
-    "dsl", "validate", "fix", "review", "tiles", "export", "anim",
+    "dsl", "validate", "fix", "review", "layers", "tiles", "export", "anim",
     "light", "palette", "__main__",
 ]
 

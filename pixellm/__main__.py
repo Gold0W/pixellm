@@ -566,6 +566,12 @@ def cmd_capabilities(args) -> int:
         "severities": list(SEVERITIES),
         "issue_codes": ISSUE_CODES,
         "errors": sorted(_errors.__all__),
+        "layering": {
+            "paste_over": "Canvas.paste_over(x, y, rows, line='shade'|'ink'|None, cast=(dx,dy))",
+            "stack": "Layer(name, rows, x, y, line, cast) + composite(size, layers, palette, ramps)",
+            "audit": "overlap_audit(layers, size, palette, ramps) -> overlap_unseparated | layer_hidden",
+            "dsl": "over X Y [shade|ink|none] [DX DY] then > rows",
+        },
         "exports": sorted(set(_exports) | {"anim"}),
     }
     print(json.dumps(caps, indent=2))

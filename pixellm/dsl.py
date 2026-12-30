@@ -192,6 +192,28 @@ def run_dsl(text: str, base_dir: str = "."):
                     else:
                         canvas.block_mirror(_int(a[0], i, "cx"), _int(a[1], i, "x"),
                                             _int(a[2], i, "y"), text_rows)
+                elif op == "over":
+                    # over X Y [shade|ink|none] [DX DY]   then > rows
+                    if len(a) < 2 or len(a) > 5:
+                        raise err("over wants x y [shade|ink|none] [dx dy], then > rows")
+                    rows = []
+                    while i < n and lines[i].strip().startswith(">"):
+                        rows.append(lines[i].strip()[1:].strip())
+                        i += 1
+                    if not rows:
+                        raise err("over needs > rows after it (e.g. '> ssss')")
+                    ln: str | None = "shade"
+                    rest = a[2:]
+                    if rest and rest[0] in ("shade", "ink", "none"):
+                        ln = None if rest[0] == "none" else rest[0]
+                        rest = rest[1:]
+                    cast = None
+                    if len(rest) == 2:
+                        cast = (_int(rest[0], i, "cast dx"), _int(rest[1], i, "cast dy"))
+                    elif rest:
+                        raise err("over: after the line policy give dx dy (cast) or nothing")
+                    canvas.paste_over(_int(a[0], i, "x"), _int(a[1], i, "y"),
+                                      "\n".join(rows), line=ln, cast=cast)
                 elif op == "flip_h":
                     need(0, "flip_h")
                     canvas.flip_h()
@@ -265,8 +287,8 @@ def run_dsl(text: str, base_dir: str = "."):
                 else:
                     raise err(f"unknown op {op!r}. Known: size palette ramp rect ellipse "
                               "circle diamond limb hband robe line thick px poly flood dither "
-                              "block block_mirror copy paste flip_h flip_v auto_ink selout despeckle "
-                              "snapshot undo print validate save_txt save_png save_view "
+                              "block block_mirror over copy paste flip_h flip_v auto_ink selout "
+                              "despeckle snapshot undo print validate save_txt save_png save_view "
                               "save_silhouette")
             except (KeyError, ValueError, IndexError) as e:
                 if isinstance(e, DSLError):

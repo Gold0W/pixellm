@@ -21,7 +21,7 @@ then `import pixellm` (needs `pip install pillow numpy scipy`). Same API as the 
 
 ```python
 import pixellm
-print(pixellm.__version__)            # 1.2.0
+print(pixellm.__version__)            # 1.3.0
 from pixellm import Canvas, HERO_PALETTE, HERO_RAMPS
 ```
 
@@ -60,11 +60,72 @@ c.recolor({"t": "u"}, palette={"u": "#4a7bd1"}, ramps={"u": "U"})  # new Canvas
 ```
 
 Ops: `px line thick_line rect ellipse circle diamond poly limb hband robe
-dither flood block block_mirror flip_h flip_v copy_region paste_region recolor
-auto_ink selout despeckle`, plus `snapshot undo clone diff bbox window
-print_window rows fingerprint`. `block()` accepts a newline string or a list
-of rows; `_` keeps the pixel underneath, `.` erases. Every op clips
-out-of-bounds coordinates instead of raising.
+dither flood block block_mirror paste_over flip_h flip_v copy_region
+paste_region recolor auto_ink selout despeckle`, plus `snapshot undo clone
+diff bbox window print_window rows fingerprint`. `block()` accepts a newline
+string or a list of rows; `_` keeps the pixel underneath, `.` erases.
+`paste_over()` is the overlap-aware paste (`.` and `_` both stay transparent,
+plus `line=` and `cast=`). Every op clips out-of-bounds coordinates instead
+of raising.
+
+## Layering (overlap / occlusion)
+
+Pixels on top of pixels: **the front form owns the overlap edge**. Draw
+back-to-front; the front form's contour runs through, the back form's outline
+stops against it.
+
+- **Order is the z-order**: later draw calls overwrite earlier ones. Far arm →
+  legs → torso → head → near sleeve → held object → gripping hand (fingers
+  over the grip).
+- **Split straddling forms**: if a form is in front in one place and behind
+  in another, draw it as two pieces (gun grip behind the fingers, slide in
+  front of the chest).
+- **Separate the edge**: `line="shade"` for small overlaps (arm over torso,
+  hand over grip); `line="ink"` for a major occlusion (gun over chest);
+  `line=None` for one continuous form. `cast=(dx, dy)` adds the 1px contact
+  shadow on the back form.
+- **Cut hidden pixels**: the back form stops at the front mask — no back
+  outline running through the front form.
+- **Never a tangent**: overlap clearly or leave a 1–2px gap (kissing outlines
+  read as one shape).
+- **Keep the prop out of the torso silhouette**: a weapon held tight to the
+  chest vanishes in the black-fill test.
+- **Don't over-ink**: ink for the silhouette + major occlusions, shade rings
+  for small overlaps (`ink_ratio` warns above 0.35).
+
+```python
+# paste_over: overlap-aware paste ('.' and '_' are transparent - the back stays)
+c.paste_over(16, 12, GUN_ROWS, line="shade", cast=(1, 1))   # gun over the chest
+c.paste_over(16, 12, HAND_ROWS, line="ink")                 # fingers over the grip
+
+# layer stack: back-to-front, each layer carries its edge policy
+from pixellm import Layer, composite, overlap_audit, HERO_PALETTE, HERO_RAMPS
+
+torso = "tttttttt\ntttttttt\ntttttttt\ntttttttt"   # 8x4 back form
+gun = "mMMMMm\nmMMMMm\ncccccc\ncccccc"             # 6x4 front form
+hand = "sss\nsss"                                  # 3x2 fingers, drawn AFTER the gun
+layers = [
+    Layer("torso", torso, x=8, y=11, line=None),
+    Layer("gun", gun, x=12, y=10, line="ink", cast=(1, 1)),
+    Layer("hand", hand, x=13, y=12, line="ink"),
+]
+c = composite((24, 24), layers, HERO_PALETTE, HERO_RAMPS)
+assert overlap_audit(layers, (24, 24), HERO_PALETTE, HERO_RAMPS) == []
+```
+
+`overlap_audit(layers, size, palette, ramps)` returns structured findings
+(same dict shape as `issues()`): `layer_hidden` (a layer is completely
+covered by the layers after it — hand drawn BEFORE the gun) and
+`overlap_unseparated` (no line, no cast, too little value contrast at the
+boundary).
+
+DSL: `over X Y [shade|ink|none] [DX DY]` then `>` rows (like `block`).
+
+Held-gun stack (side view): far arm → legs → torso → head → near sleeve →
+**gun** (slide over the chest) → **hand** (fingers over the grip; 1px of grip
+shows beyond the fist). Two-handed: the support hand sits above the shooting
+hand. Rifle: stock tucked into the near shoulder, far hand under the barrel.
+Full technique + sources: `docs/layering.md`.
 
 ## Feedback: `issues()` is the API
 
@@ -121,7 +182,7 @@ pixel-level list, or `keep`.
 `NAME.txt` — palette lines, optional `# ramps: a>b`, `---`, one char per pixel:
 
 ```
-# pixellm 1.2.0
+# pixellm 1.3.0
 o = #201722 ink
 s = #e8b07a skin
 # ramps: s>S
@@ -156,7 +217,7 @@ save_view out/x_view.png
 ```
 
 Ops: `size palette ramp rect ellipse circle diamond limb hband robe line thick
-px poly flood dither block block_mirror copy paste flip_h flip_v auto_ink
+px poly flood dither block block_mirror over copy paste flip_h flip_v auto_ink
 selout despeckle snapshot undo print validate save_txt save_png save_view
 save_silhouette`. Run: `python -m pixellm render spec.pix` or
 `run_file("spec.pix")` / `run_dsl(text)` in Python.

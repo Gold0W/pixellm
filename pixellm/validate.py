@@ -56,6 +56,8 @@ ISSUE_CODES: dict[str, str] = {
     "outline_departure": "warn (review): silhouette pixel neither ink nor a ramp deep tone",
     "off_house": "warn (review): used color far from the active house palette",
     "drift": "note (review): ground line or pivot moves across reference frames",
+    "overlap_unseparated": "warn (overlap_audit): front layer meets a back layer with no ink/shade line, cast or value step",
+    "layer_hidden": "warn (overlap_audit): layer completely covered by the layers drawn after it (wrong order)",
 }
 
 

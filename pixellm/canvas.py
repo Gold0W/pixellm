@@ -601,6 +601,107 @@ class Canvas:
                 if 0 <= xx < w:
                     row[xx] = ch
 
+    def paste_over(self, x: int, y: int, text: str | list[str], *,
+                   line: str | None = "shade",
+                   cast: tuple[int, int] | None = None) -> dict:
+        """Paste a FRONT object over what is already drawn, with a clean overlap edge.
+
+        Layering rule (see docs/layering.md): draw back-to-front; the front
+        form owns the overlap edge - its contour runs through, the back
+        form's outline stops against it. `block()` overwrites, `.` erases,
+        `_` keeps; paste_over() is the overlap-aware paste:
+
+        rows: same row format as block() - palette keys paint over the back
+        object; '.' and '_' are BOTH transparent (the pixel underneath stays,
+        nothing is erased).
+
+        line: the internal outline painted on the *back* pixels that touch
+        the pasted silhouette (a 1px ring outside the mask):
+          "shade" - one step darker via self.ramps (else ink, like ramp_shade)
+          "ink"   - the canvas ink key (major occlusion: gun over chest)
+          None    - no ring (same fabric / one continuous form)
+        cast=(dx, dy): contact shadow - back pixels under the mask shifted by
+        (dx, dy) darken one ramp step (no ramp entry = no change).
+
+        Order: cast, then the line ring, then the front pixels. Returns
+        {"painted": n, "line": n, "cast": n}.
+
+        Example - a hand wrapping a gun grip (hand drawn AFTER the gun):
+            c.paste_over(16, 12, GUN_ROWS, line="shade", cast=(1, 1))
+            c.paste_over(16, 12, HAND_ROWS, line="ink")
+        """
+        if line not in (None, "ink", "shade"):
+            raise SpecError(f"line must be 'ink', 'shade' or None, got {line!r}")
+        if cast is not None:
+            if len(cast) != 2:
+                raise SpecError("cast wants (dx, dy)")
+            cast = (int(cast[0]), int(cast[1]))
+        if isinstance(text, list):
+            rows = [r.rstrip("\n") for r in text]
+        else:
+            rows = [r.rstrip("\n") for r in text.strip("\n").splitlines()]
+        rows = [r for r in rows if r.strip() != ""]
+        if not rows:
+            return {"painted": 0, "line": 0, "cast": 0}
+        w0 = len(rows[0])
+        for i, r in enumerate(rows):
+            if len(r) != w0:
+                raise GridError(f"ragged paste_over row {i}: {len(r)} vs {w0} ({r!r})")
+        pal = self.palette
+        for r in rows:
+            for ch in r:
+                if ch not in "._" and ch not in pal:
+                    self._check_key(ch)
+        w, h, grid, ramps = self.w, self.h, self.grid, self.ramps
+        cells: list[tuple[int, int, str]] = []
+        mask: set[tuple[int, int]] = set()
+        for j, r in enumerate(rows):
+            yy = y + j
+            if yy < 0 or yy >= h:
+                continue
+            for i, ch in enumerate(r):
+                if ch == "." or ch == "_":
+                    continue
+                xx = x + i
+                if 0 <= xx < w:
+                    cells.append((xx, yy, ch))
+                    mask.add((xx, yy))
+        if not cells:
+            return {"painted": 0, "line": 0, "cast": 0}
+        # the 1px ring around the mask (in bounds, outside the mask)
+        ring: set[tuple[int, int]] = set()
+        for px, py in mask:
+            for nx, ny in ((px + 1, py), (px - 1, py), (px, py + 1), (px, py - 1)):
+                if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in mask:
+                    ring.add((nx, ny))
+        n_cast = 0
+        if cast is not None and (cast[0] or cast[1]):
+            dx, dy = cast
+            # the line ring wins over the cast (one ramp step, never two)
+            skip = ring if line is not None else ()
+            for px, py in mask:
+                tx, ty = px + dx, py + dy
+                if 0 <= tx < w and 0 <= ty < h and (tx, ty) not in mask and (tx, ty) not in skip:
+                    k = grid[ty][tx]
+                    if k != ".":
+                        k2 = ramps.get(k, k)
+                        if k2 != k:
+                            grid[ty][tx] = k2
+                            n_cast += 1
+        n_line = 0
+        if line is not None:
+            for nx, ny in ring:
+                k = grid[ny][nx]
+                if k == ".":
+                    continue
+                k2 = self.ink if line == "ink" else self.ramp_shade(k)
+                if k2 != k:
+                    grid[ny][nx] = k2
+                    n_line += 1
+        for px, py, ch in cells:
+            grid[py][px] = ch
+        return {"painted": len(cells), "line": n_line, "cast": n_cast}
+
     def block_mirror(self, cx: float, x: int, y: int, text: str | list[str]) -> None:
         """Block + its mirror twin across x=cx (rows flipped so design mirrors)."""
         if isinstance(text, list):
