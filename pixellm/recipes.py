@@ -1,9 +1,8 @@
 """Proven-window recipes: compose a whole character from the parts library.
 
-Every offset below earned its place in the armory proof (examples/armory.py)
-and the v0.9/v0.10 compose tests: pasting windows at these coordinates is
-validator-clean on a 20x28 figure. Slots are paste-ordered, and the order is
-structure, not preference:
+Every offset below earned its place in the armory compose proof: pasting
+windows at these coordinates is validator-clean on a 20x32 figure. Slots are
+paste-ordered, and the order is structure, not preference:
 
     shield  (behind everything: the rim overwrites nothing it shouldn't)
     hair    (before the face: fringe '-' gaps are keeps)

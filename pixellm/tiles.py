@@ -11,7 +11,7 @@ Corner bits (NE=16 SE=32 SW=64 NW=128) count only when BOTH adjacent edges
 are set — the 256 -> 47 collapse."""
 from __future__ import annotations
 
-from .errors import SpecError, UnknownKeyError, UnknownWindowError
+from .errors import SpecError, UnknownKeyError
 
 N = 1
 E = 2

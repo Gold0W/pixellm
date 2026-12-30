@@ -1,9 +1,9 @@
-"""pixellm v1.1 — deterministic pixel-art toolkit for any canvas size.
+"""pixellm v1.2 — deterministic pixel-art toolkit for any canvas size.
 
 Text is truth; renders are deterministic; findings are structured.
 Start with AGENTS.md (AI agents) or README.md (humans).
 """
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 from .errors import (PixellmError, SpecError, PaletteError, GridError,
                      SizeError, UnknownHouseError, DSLError, UnknownKeyError,
                      UnknownWindowError, HistoryError)

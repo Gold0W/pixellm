@@ -36,7 +36,7 @@ def load_txt(path: str):
     error names its real line number and the expected width.
     """
     from .canvas import Canvas
-    from .errors import GridError, PaletteError, SpecError
+    from .errors import GridError, PaletteError
     from .style import parse_palette_line
     lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
     if "---" not in lines:
@@ -74,16 +74,15 @@ def load_txt(path: str):
             raise GridError(
                 f"ragged row at line {ln_no}: {len(r)} chars vs the "
                 f"expected {w} (width of the first grid row)")
-    try:
-        c = Canvas(w, len(grid), pal, ramps or None)
-    except SpecError:
-        raise
-    for y, (_, r) in enumerate(grid):
-        for x, ch in enumerate(r):
-            if ch != "." and ch not in pal:
-                raise PaletteError(f"undefined key {ch!r} at ({x},{y}) "
-                                   f"(line {grid[y][0]})")
-            c.grid[y][x] = ch
+    c = Canvas(w, len(grid), pal, ramps or None)
+    allchars = set("".join(r for _, r in grid))
+    if (allchars - set(pal)) - {"."}:
+        for y, (ln_no, r) in enumerate(grid):
+            for x, ch in enumerate(r):
+                if ch != "." and ch not in pal:
+                    raise PaletteError(f"undefined key {ch!r} at ({x},{y}) "
+                                       f"(line {ln_no})")
+    c.grid = [list(r) for _, r in grid]
     return c
 
 
@@ -145,18 +144,23 @@ def load_png(path: str, palette: dict[str, str] | None = None):
 
 
 def _base(canvas) -> "Image.Image":
+    """Canvas -> RGBA PIL image (1x). One rgba lookup per palette key, then
+    a flat putdata list (no per-pixel hex parsing)."""
     from PIL import Image
     from .canvas import hex_rgba
-    img = Image.new("RGBA", (canvas.w, canvas.h), (0, 0, 0, 0))
-    px = img.load()
-    for y in range(canvas.h):
-        for x in range(canvas.w):
-            k = canvas.grid[y][x]
-            if k == ".":
-                continue
-            if k not in canvas.palette:
+    pal = canvas.palette
+    cache = {".": (0, 0, 0, 0)}
+    for k, hx in pal.items():
+        cache[k] = hex_rgba(hx)
+    data = []
+    for row in canvas.grid:
+        for k in row:
+            try:
+                data.append(cache[k])
+            except KeyError:
                 raise KeyError(f"palette has no key {k!r}")
-            px[x, y] = hex_rgba(canvas.palette[k])
+    img = Image.new("RGBA", (canvas.w, canvas.h))
+    img.putdata(data)
     return img
 
 

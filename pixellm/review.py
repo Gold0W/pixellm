@@ -27,53 +27,95 @@ OFF_HOUSE_DIST = 60.0  # rgb euclid: clearly outside the house hue family
 
 
 def _silhouette_components(rows: list[str], w: int, h: int):
-    """4-connected components of painted cells: [(size, bbox)]."""
-    seen = [[False] * w for _ in range(h)]
+    """4-connected components of painted cells: [(size, bbox)] (bitmask flood)."""
+    from .validate import _occ_rows
+    occ = _occ_rows(rows, w, set("".join(rows)))
+    rem = list(occ)
     out = []
-    for y in range(h):
-        for x in range(w):
-            if rows[y][x] == "." or seen[y][x]:
-                continue
-            stack, cells = [(x, y)], []
-            seen[y][x] = True
+    for y0 in range(h):
+        while rem[y0]:
+            seed = rem[y0] & -rem[y0]
+            rem[y0] &= ~seed
+            stack = [(y0, seed)]
+            size = 0
+            minx, maxx, miny, maxy = w, -1, h, -1
             while stack:
-                cx, cy = stack.pop()
-                cells.append((cx, cy))
-                for nx, ny in ((cx + 1, cy), (cx - 1, cy),
-                               (cx, cy + 1), (cx, cy - 1)):
-                    if (0 <= nx < w and 0 <= ny < h and not seen[ny][nx]
-                            and rows[ny][nx] != "."):
-                        seen[ny][nx] = True
-                        stack.append((nx, ny))
-            xs = [c[0] for c in cells]
-            ys = [c[1] for c in cells]
-            out.append((len(cells), (min(xs), min(ys), max(xs), max(ys))))
+                y, bits = stack.pop()
+                span = bits
+                while True:
+                    nxt = ((span << 1) | (span >> 1)) & rem[y] & ~span
+                    if not nxt:
+                        break
+                    span |= nxt
+                rem[y] &= ~span
+                size += span.bit_count()
+                lo = (span & -span).bit_length() - 1
+                hi = span.bit_length() - 1
+                if lo < minx:
+                    minx = lo
+                if hi > maxx:
+                    maxx = hi
+                if y < miny:
+                    miny = y
+                if y > maxy:
+                    maxy = y
+                if y > 0:
+                    up = span & rem[y - 1]
+                    if up:
+                        rem[y - 1] &= ~up
+                        stack.append((y - 1, up))
+                if y + 1 < h:
+                    dn = span & rem[y + 1]
+                    if dn:
+                        rem[y + 1] &= ~dn
+                        stack.append((y + 1, dn))
+            out.append((size, (minx, miny, maxx, maxy)))
     return sorted(out, key=lambda t: -t[0])
 
 
 def _outline_departures(canvas, rows) -> list:
     """Silhouette-edge pixels that are neither ink nor a selout deep tone.
-    Returns [(x, y, key)] — each one names its own fix (ink it, or shade it)."""
-    allowed = {"o"} | set(canvas.ramps.values())
+    Returns [(x, y, key)] — each one names its own fix (ink it, or shade it).
+
+    For each air cell (row-major) the first painted 4-neighbour in the order
+    right, left, down, up is audited — computed with row bitmasks so only
+    boundary cells are visited."""
+    from .validate import _occ_rows
+    allowed = {canvas.ink} | set(canvas.ramps.values())
     w, h = canvas.w, canvas.h
+    occ = _occ_rows(rows, w, set("".join(rows)) | {canvas.ink})
+    full = (1 << w) - 1
     out = []
-    for y in range(h):
-        for x in range(w):
-            if rows[y][x] != ".":
-                continue
-            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if 0 <= nx < w and 0 <= ny < h and rows[ny][nx] != ".":
-                    k = rows[ny][nx]
-                    if k not in allowed:
-                        out.append((nx, ny, k))
-                    break
     seen = set()
-    uniq = []
-    for x, y, k in out:
-        if (x, y) not in seen:
-            seen.add((x, y))
-            uniq.append((x, y, k))
-    return uniq
+    for y in range(h):
+        air_y = full ^ occ[y]
+        if not air_y:
+            continue
+        right = air_y & (occ[y] >> 1)
+        left = air_y & (occ[y] << 1) & ~right
+        rest = air_y & ~right & ~left
+        down = rest & (occ[y + 1] if y + 1 < h else 0)
+        up = rest & ~down & (occ[y - 1] if y > 0 else 0)
+        bits = right | left | down | up
+        while bits:
+            low = bits & -bits
+            x = low.bit_length() - 1
+            bits ^= low
+            if right & low:
+                px_, py_ = x + 1, y
+            elif left & low:
+                px_, py_ = x - 1, y
+            elif down & low:
+                px_, py_ = x, y + 1
+            else:
+                px_, py_ = x, y - 1
+            if (px_, py_) in seen:
+                continue
+            seen.add((px_, py_))
+            k = rows[py_][px_]
+            if k not in allowed:
+                out.append((px_, py_, k))
+    return out
 
 
 def _house_map(canvas, used: list, house_pal: dict) -> tuple[list, list]:
@@ -87,6 +129,7 @@ def _house_map(canvas, used: list, house_pal: dict) -> tuple[list, list]:
         hx = hx.lstrip("#")
         return int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16)
 
+    house_rgb = {hk: rgb(hx) for hk, hx in house_pal.items()}
     mapped, off = [], []
     for k in sorted(used):
         if k not in canvas.palette:
@@ -96,38 +139,45 @@ def _house_map(canvas, used: list, house_pal: dict) -> tuple[list, list]:
         if house_pal.get(k) == hx:
             mapped.append((k, k, 0.0))
             continue
+        krgb = rgb(hx)
         best, best_d = None, float("inf")
-        for hk, hx in house_pal.items():
-            d = math.dist(rgb(canvas.palette[k]), rgb(hx))
+        for hk, hrgb in house_rgb.items():
+            d = math.dist(krgb, hrgb)
             if d < best_d:
                 best, best_d = hk, d
         mapped.append((k, best, round(best_d, 1)))
-        if best_d > OFF_HOUSE_DIST and k != "o":
+        if best_d > OFF_HOUSE_DIST and k != canvas.ink:
             off.append(k)
     return mapped, off
 
 
 def _shade_side_note(canvas, rows) -> str | None:
     """Upper-left light wants the shadow on the right: compare mean
-    luminance of painted pixels left vs right of centre. Informational
-    only — symmetric sprites legitimately read even."""
-    import colorsys
+    brightness (HSV value) of painted pixels left vs right of centre.
+    Informational only — symmetric sprites legitimately read even."""
     w, h = canvas.w, canvas.h
-    cx = w / 2.0
-    left, right = [], []
-    for y in range(h):
-        for x in range(w):
-            k = rows[y][x]
-            if k == "." or k not in canvas.palette:
-                continue
-            hx = canvas.palette[k].lstrip("#")
-            r, g, b = (int(hx[0:2], 16) / 255, int(hx[2:4], 16) / 255,
-                       int(hx[4:6], 16) / 255)
-            lum = colorsys.rgb_to_hsv(r, g, b)[2]
-            (left if x < cx else right).append(lum)
-    if not left or not right:
+    cut = (w + 1) // 2  # x < w/2 lands in the left half
+    pal = canvas.palette
+    ln = rn = 0
+    lsum = rsum = 0.0
+    for k in sorted(set("".join(rows)) - {"."}):
+        if k not in pal:
+            continue
+        hx = pal[k].lstrip("#")
+        r, g, b = (int(hx[0:2], 16) / 255, int(hx[2:4], 16) / 255,
+                   int(hx[4:6], 16) / 255)
+        v = max(r, g, b)  # colorsys.rgb_to_hsv(r, g, b)[2]
+        lc = rc = 0
+        for row in rows:
+            lc += row.count(k, 0, cut)
+            rc += row.count(k, cut)
+        lsum += lc * v
+        rsum += rc * v
+        ln += lc
+        rn += rc
+    if not ln or not rn:
         return None
-    if sum(right) / len(right) >= sum(left) / len(left):
+    if rsum / rn >= lsum / ln:
         return ("shade check: right side is as light or lighter than the left "
                 "— upper-left light wants the shadow mass on the right; "
                 "verify, or repaint the shade bands")

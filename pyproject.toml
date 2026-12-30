@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pixellm"
-version = "1.1.0"
+version = "1.2.0"
 description = "Deterministic pixel-art toolkit (any canvas size): text is truth, renders are reproducible, findings are structured"
 readme = "README.md"
 license = {text = "MIT"}

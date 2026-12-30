@@ -89,7 +89,6 @@ def cmd_check(args) -> int:
 def cmd_text(args) -> int:
     """sprite.png -> sprite text with ruler + palette (study references)."""
     from PIL import Image
-    from .canvas import Canvas
     img = Image.open(args.image).convert("RGBA")
     w, h = img.size
     px = img.load()

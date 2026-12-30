@@ -1,4 +1,5 @@
 """Shared palettes + ramp helpers. Start from these, add 3-6 character colors."""
+from functools import lru_cache
 
 HERO_PALETTE: dict[str, str] = {
     "o": "#201722",  # ink — dark plum, not black
@@ -57,6 +58,7 @@ def parse_palette_line(line: str) -> tuple[str, str]:
     return key, hexpart
 
 
+@lru_cache(maxsize=4096)
 def _rgb(h: str) -> tuple[float, float, float]:
     h = h.lstrip("#")
     return int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0, int(h[4:6], 16) / 255.0
@@ -79,6 +81,7 @@ def lighten(h: str, f: float = 0.35) -> str:
     return _hex(r + (1 - r) * f, g + (1 - g) * f, b + (1 - b) * f)
 
 
+@lru_cache(maxsize=4096)
 def luminance(h: str) -> float:
     """Perceived brightness 0..1 (rec.709)."""
     r, g, b = _rgb(h)
@@ -94,21 +97,22 @@ def mud_check(canvas) -> str | None:
     """Dark-material band across the waist? Returns hint or None.
 
     Several dark materials landing in one horizontal band reads as mud.
-    Ignores ink (outlines are everywhere by design).
+    Ignores ink (outlines are everywhere by design). Counts per key with
+    str.count (C speed) instead of walking every pixel.
     """
-    dark_here: set[str] = set()
     y0, y1 = canvas.h // 3, canvas.h * 2 // 3
-    for y in range(y0, y1 + 1):
-        for x in range(canvas.w):
-            k = canvas.grid[y][x]
-            if k in (".", canvas.ink, "_") or k not in canvas.palette:
-                continue
-            if luminance(canvas.palette[k]) < 0.18:
-                # only count keys concentrated in this band
-                total = sum(row.count(k) for row in canvas.grid)
-                band = sum(canvas.grid[yy].count(k) for yy in range(y0, y1 + 1))
-                if total and band / total > 0.6:
-                    dark_here.add(k)
+    grid, pal = canvas.grid, canvas.palette
+    ink = canvas.ink
+    dark_here: set[str] = set()
+    for k, hx in pal.items():
+        if k in (".", ink, "_") or luminance(hx) >= 0.18:
+            continue
+        band = sum(row.count(k) for row in grid[y0:y1 + 1])
+        if not band:
+            continue
+        total = sum(row.count(k) for row in grid)
+        if total and band / total > 0.6:
+            dark_here.add(k)
     if len(dark_here) >= 4:
         return (f"muddy waistband: dark keys {sorted(dark_here)} all sit in "
                 f"rows {y0}-{y1}. Lighten gloves or belt one step.")

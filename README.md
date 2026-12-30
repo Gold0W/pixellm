@@ -159,7 +159,7 @@ house=None, dry_run=True)` repairs deterministically in place.
 ## The `.txt` format
 
 ```
-# pixellm 1.1.0
+# pixellm 1.2.0
 o = #201722 ink
 s = #e8b07a skin
 S = #b0703f skin shadow
@@ -321,6 +321,16 @@ pyproject.toml   packaging metadata (pip install)
 requirements.txt pillow numpy scipy
 tools/           build_single_file.py — regenerates pixellm.py from pixellm/
 ```
+
+## Performance (v1.2.0)
+
+Hot paths were rewritten around per-row bitmasks (one int per row per key)
+and span-based rasterizers: `Canvas` drawing ops, `auto_ink`, `selout`,
+`clone`, `check` / `issues` / `review` / `fix`, `load_txt` and the tile
+generators are several times faster than 1.1 with **bit-identical output**
+(verified by old-vs-new fuzzing and the 167-test suite). Large canvases
+benefit most: a 256×256 sprite builds ~28× faster, `check` on it ~10×,
+`clone` ~70×, `auto_ink` ~29×; small 32px sprites are ~3–4× faster end to end.
 
 ## Limits
 

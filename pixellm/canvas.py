@@ -6,7 +6,7 @@ and a safe despeckle. All v1 methods keep their behavior.
 """
 from __future__ import annotations
 
-import copy
+import math
 
 from .errors import (GridError, HistoryError, PaletteError, SizeError,
                      SpecError, UnknownKeyError)
@@ -88,13 +88,15 @@ class Canvas:
             else:
                 ink = "o"
         self.ink = ink
-        self.grid: list[list[str]] = [["." for _ in range(w)] for _ in range(h)]
+        self.grid: list[list[str]] = [["."] * w for _ in range(h)]
         self._history: list[tuple[str, list[list[str]]]] = []
 
     # -- history -------------------------------------------------------
     def snapshot(self, label: str = "") -> None:
         """Push current grid. Call before risky edits; undo() restores."""
-        self._history.append((label, copy.deepcopy(self.grid)))
+        # rows are lists of 1-char strings (immutable), so a row copy is a
+        # full deep copy — far faster than copy.deepcopy on big grids.
+        self._history.append((label, [row[:] for row in self.grid]))
         if len(self._history) > 50:
             self._history.pop(0)
 
@@ -112,7 +114,7 @@ class Canvas:
     def clone(self) -> "Canvas":
         """Deep copy (same palette/ramps/size/ink). For animation frames."""
         c = Canvas(self.w, self.h, self.palette, self.ramps, ink=self.ink)
-        c.grid = copy.deepcopy(self.grid)
+        c.grid = [row[:] for row in self.grid]
         return c
 
     def diff(self, other: "Canvas") -> list[tuple[int, int, str, str]]:
@@ -187,12 +189,13 @@ class Canvas:
 
     def px(self, key: str, x: int, y: int) -> None:
         """Single pixel. Clips outside canvas. '.' erases."""
-        self._check_key(key)
-        if self.in_bounds(x, y):
+        if key != "." and key != "_" and key not in self.palette:
+            self._check_key(key)
+        if 0 <= x < self.w and 0 <= y < self.h:
             self.grid[y][x] = key
 
     def get(self, x: int, y: int) -> str:
-        if self.in_bounds(x, y):
+        if 0 <= x < self.w and 0 <= y < self.h:
             return self.grid[y][x]
         return "."
 
@@ -200,28 +203,45 @@ class Canvas:
         return sum(row.count(key) for row in self.grid)
 
     def filled(self) -> int:
-        return sum(1 for row in self.grid for c in row if c != ".")
+        return sum(len(row) - row.count(".") for row in self.grid)
 
     def bbox(self) -> tuple[int, int, int, int] | None:
-        cells = [(x, y) for y in range(self.h) for x in range(self.w)
-                 if self.grid[y][x] != "."]
-        if not cells:
+        """(x0, y0, x1, y1) of painted cells, or None on an empty canvas."""
+        grid, w = self.grid, self.w
+        y0 = y1 = -1
+        x0, x1 = w, -1
+        for y, row in enumerate(grid):
+            if "." in row and row.count(".") == w:
+                continue
+            first = next((x for x in range(w) if row[x] != "."), None)
+            if first is None:
+                continue
+            last = next(x for x in range(w - 1, -1, -1) if row[x] != ".")
+            if y0 < 0:
+                y0 = y
+            y1 = y
+            if first < x0:
+                x0 = first
+            if last > x1:
+                x1 = last
+        if y0 < 0:
             return None
-        xs, ys = [x for x, _ in cells], [y for _, y in cells]
-        return (min(xs), min(ys), max(xs), max(ys))
+        return (x0, y0, x1, y1)
 
     # -- lines / shapes --------------------------------------------------
     def line(self, key: str, pts: list[tuple[int, int]]) -> None:
         """Polyline through pts (bresenham, 1px, no AA)."""
         self._check_key(key)
+        w, h, grid = self.w, self.h, self.grid
         if len(pts) == 1:
-            self.px(key, pts[0][0], pts[0][1])
+            x, y = int(pts[0][0]), int(pts[0][1])
+            if 0 <= x < w and 0 <= y < h:
+                grid[y][x] = key
             return
-        cells: list[tuple[int, int]] = []
         for a, b in zip(pts, pts[1:]):
-            cells.extend(_bresenham(int(a[0]), int(a[1]), int(b[0]), int(b[1])))
-        for x, y in cells:
-            self.px(key, x, y)
+            for x, y in _bresenham(int(a[0]), int(a[1]), int(b[0]), int(b[1])):
+                if 0 <= x < w and 0 <= y < h:
+                    grid[y][x] = key
 
     def thick_line(self, key: str, pts: list[tuple[int, int]], width: int = 2) -> None:
         """Polyline stamped with discs (ropes, straps, blur-free). Width in px.
@@ -247,65 +267,101 @@ class Canvas:
             self.ellipse(key, x - r, y - r, width, width, fill=True)
 
     def rect(self, key: str, x: int, y: int, w: int, h: int, fill: bool = True) -> None:
+        """Filled or outline rectangle (clipped)."""
         self._check_key(key)
+        if w <= 0 or h <= 0:
+            return
         if fill:
-            for yy in range(y, y + h):
-                for xx in range(x, x + w):
-                    self.px(key, xx, yy)
+            x0, x1 = (x, x + w) if x >= 0 else (0, x + w)
+            if x1 > self.w:
+                x1 = self.w
+            if x1 <= x0:
+                return
+            span = [key] * (x1 - x0)
+            y0, y1 = (y, y + h) if y >= 0 else (0, y + h)
+            if y1 > self.h:
+                y1 = self.h
+            for yy in range(y0, y1):
+                self.grid[yy][x0:x1] = span
         else:
             self.line(key, [(x, y), (x + w - 1, y), (x + w - 1, y + h - 1),
                             (x, y + h - 1), (x, y)])
 
     def ellipse(self, key: str, x: int, y: int, w: int, h: int, fill: bool = True) -> None:
         """Hard-edged ellipse in bbox x,y,w,h. Fill or 1px ring. Clips to canvas
-        (out-of-bounds rects paint only the visible part, never IndexError)."""
+        (out-of-bounds rects paint only the visible part, never IndexError).
+
+        Row-span rasterizer: each row is one [lo, hi] run (an ellipse is
+        convex), so fill is slice assignment and the ring is the run edges
+        plus the pixels not covered by the rows above/below. Same pixel test
+        as the naive per-pixel form: ((x+.5-cx)/rx)^2 + ((y+.5-cy)/ry)^2 <= 1.
+        """
         self._check_key(key)
         if w <= 0 or h <= 0:
             return
         cx, cy = x + w / 2.0, y + h / 2.0
         rx, ry = w / 2.0, h / 2.0
-        inside = [[False] * self.w for _ in range(self.h)]
-        for yy in range(y, y + h):
-            if not 0 <= yy < self.h:
+        spans: dict[int, tuple[int, int]] = {}
+        y_lo = max(0, y)
+        y_hi = min(self.h - 1, y + h - 1)
+        for yy in range(y_lo, y_hi + 1):
+            ny = (yy + 0.5 - cy) / ry
+            t = 1.0 - ny * ny
+            if t < 0.0:
                 continue
-            for xx in range(x, x + w):
-                if not 0 <= xx < self.w:
-                    continue
-                nx = (xx + 0.5 - cx) / rx if rx else 2.0
-                ny = (yy + 0.5 - cy) / ry if ry else 2.0
+            dx = rx * math.sqrt(t)
+            lo = math.ceil(cx - 0.5 - dx)
+            hi = math.floor(cx - 0.5 + dx)
+            # float-boundary correction against the exact pixel test
+            while lo <= hi:
+                nx = (lo + 0.5 - cx) / rx
                 if nx * nx + ny * ny <= 1.0:
-                    inside[yy][xx] = True
+                    break
+                lo += 1
+            while hi >= lo:
+                nx = (hi + 0.5 - cx) / rx
+                if nx * nx + ny * ny <= 1.0:
+                    break
+                hi -= 1
+            while lo > 0:
+                nx = (lo - 0.5 - cx) / rx
+                if nx * nx + ny * ny <= 1.0:
+                    lo -= 1
+                else:
+                    break
+            while hi < self.w - 1:
+                nx = (hi + 1.5 - cx) / rx
+                if nx * nx + ny * ny <= 1.0:
+                    hi += 1
+                else:
+                    break
+            if lo < 0:
+                lo = 0
+            if hi > self.w - 1:
+                hi = self.w - 1
+            if lo <= hi:
+                spans[yy] = (lo, hi)
         if fill:
-            for yy in range(y, y + h):
-                if not 0 <= yy < self.h:
-                    continue
-                for xx in range(x, x + w):
-                    if not 0 <= xx < self.w:
-                        continue
-                    if inside[yy][xx]:
-                        self.px(key, xx, yy)
-        else:
-            for yy in range(y, y + h):
-                if not 0 <= yy < self.h:
-                    continue
-                for xx in range(x, x + w):
-                    if not 0 <= xx < self.w:
-                        continue
-                    if not inside[yy][xx]:
-                        continue
-                    edge = False
-                    for nx_, ny_ in ((xx + 1, yy), (xx - 1, yy),
-                                     (xx, yy + 1), (xx, yy - 1)):
-                        if not self.in_bounds(nx_, ny_):
-                            edge = True
-                            break
-                        nnx = (nx_ + 0.5 - cx) / rx if rx else 2.0
-                        nny = (ny_ + 0.5 - cy) / ry if ry else 2.0
-                        if nnx * nnx + nny * nny > 1.0:
-                            edge = True
-                            break
-                    if edge:
-                        self.px(key, xx, yy)
+            for yy, (lo, hi) in spans.items():
+                self.grid[yy][lo:hi + 1] = [key] * (hi - lo + 1)
+            return
+        # ring: inside pixels with an outside (or out-of-bounds) 4-neighbour
+        for yy, (lo, hi) in spans.items():
+            row = self.grid[yy]
+            above = spans.get(yy - 1)
+            below = spans.get(yy + 1)
+            if above is None or below is None:
+                row[lo:hi + 1] = [key] * (hi - lo + 1)
+                continue
+            row[lo] = key
+            row[hi] = key
+            for olo, ohi in (above, below):
+                if lo < olo:
+                    end = min(olo, hi + 1)
+                    row[lo:end] = [key] * (end - lo)
+                if hi > ohi:
+                    start = max(ohi + 1, lo)
+                    row[start:hi + 1] = [key] * (hi - start + 1)
 
     def circle(self, key: str, cx: int, cy: int, r: int, fill: bool = True) -> None:
         """Pixel circle radius r around (cx, cy). Buckets rims are ellipses."""
@@ -316,25 +372,56 @@ class Canvas:
         self._check_key(key)
         if r < 0:
             return
+        w, h, grid = self.w, self.h, self.grid
         for yy in range(cy - r, cy + r + 1):
-            for xx in range(cx - r, cx + r + 1):
-                if abs(xx - cx) + abs(yy - cy) <= r:
-                    if fill:
-                        self.px(key, xx, yy)
-                    elif abs(xx - cx) + abs(yy - cy) == r:
-                        self.px(key, xx, yy)
+            if yy < 0 or yy >= h:
+                continue
+            k = r - abs(yy - cy)
+            lo, hi = cx - k, cx + k
+            if fill:
+                a = lo if lo > 0 else 0
+                b = hi if hi < w - 1 else w - 1
+                if a <= b:
+                    grid[yy][a:b + 1] = [key] * (b - a + 1)
+            else:
+                if 0 <= lo < w:
+                    grid[yy][lo] = key
+                if hi != lo and 0 <= hi < w:
+                    grid[yy][hi] = key
 
     def poly(self, key: str, pts: list[tuple[float, float]]) -> None:
-        """Filled polygon (vertices inclusive). Rasterized via PIL, no AA."""
+        """Filled polygon (vertices inclusive). Rasterized via PIL, no AA.
+
+        PIL only rasterizes the polygon's own bounding box (clipped to the
+        canvas); runs of filled pixels are written as row slices.
+        """
         self._check_key(key)
         from PIL import Image, ImageDraw
-        img = Image.new("L", (self.w, self.h), 0)
-        ImageDraw.Draw(img).polygon([(float(x), float(y)) for x, y in pts], fill=1)
-        px = img.load()
-        for yy in range(self.h):
-            for xx in range(self.w):
-                if px[xx, yy]:
-                    self.px(key, xx, yy)
+        xs = [float(p[0]) for p in pts]
+        ys = [float(p[1]) for p in pts]
+        x0 = max(0, int(math.floor(min(xs))))
+        y0 = max(0, int(math.floor(min(ys))))
+        x1 = min(self.w, int(math.ceil(max(xs))) + 1)
+        y1 = min(self.h, int(math.ceil(max(ys))) + 1)
+        bw, bh = x1 - x0, y1 - y0
+        if bw <= 0 or bh <= 0:
+            return
+        img = Image.new("L", (bw, bh), 0)
+        ImageDraw.Draw(img).polygon([(px - x0, py - y0) for px, py in
+                                     zip(xs, ys)], fill=1)
+        data = img.tobytes()
+        for j in range(bh):
+            row = data[j * bw:(j + 1) * bw]
+            if 1 not in row:
+                continue
+            target = self.grid[y0 + j]
+            start = row.find(b"\x01")
+            while start != -1:
+                end = row.find(b"\x00", start)
+                if end == -1:
+                    end = bw
+                target[x0 + start:x0 + end] = [key] * (end - start)
+                start = row.find(b"\x01", end)
 
     def limb(self, key: str, x0: float, y0: float, x1: float, y1: float,
              w0: float, w1: float) -> None:
@@ -397,31 +484,41 @@ class Canvas:
         self._check_key(key_b)
         if mode not in ("checker", "bayer"):
             raise SpecError(f"mode must be checker|bayer, got {mode!r}")
-        for yy in range(y, y + h):
-            for xx in range(x, x + w):
-                if mode == "checker":
-                    pick = key_a if (xx + yy) % 2 == 0 else key_b
-                else:
-                    pick = (key_a if _BAYER4[yy % 4][xx % 4] < 8 else key_b)
-                self.px(pick, xx, yy)
+        x0, x1 = max(x, 0), min(x + w, self.w)
+        y0, y1 = max(y, 0), min(y + h, self.h)
+        if x1 <= x0 or y1 <= y0:
+            return
+        grid = self.grid
+        for yy in range(y0, y1):
+            if mode == "checker":
+                grid[yy][x0:x1] = [key_a if (xx + yy) % 2 == 0 else key_b
+                                   for xx in range(x0, x1)]
+            else:
+                brow = _BAYER4[yy % 4]
+                grid[yy][x0:x1] = [key_a if brow[xx % 4] < 8 else key_b
+                                   for xx in range(x0, x1)]
 
     def flood(self, key: str, x: int, y: int) -> None:
         """Fill connected '.' region starting at x,y."""
         self._check_key(key)
-        if self.get(x, y) != ".":
+        w, h, grid = self.w, self.h, self.grid
+        if not (0 <= x < w and 0 <= y < h) or grid[y][x] != ".":
             return
         stack = [(x, y)]
-        seen = set()
         while stack:
             cx_, cy_ = stack.pop()
-            if (cx_, cy_) in seen or not self.in_bounds(cx_, cy_):
+            row = grid[cy_]
+            if row[cx_] != ".":
                 continue
-            seen.add((cx_, cy_))
-            if self.grid[cy_][cx_] != ".":
-                continue
-            self.grid[cy_][cx_] = key
-            stack.extend([(cx_ + 1, cy_), (cx_ - 1, cy_),
-                          (cx_, cy_ + 1), (cx_, cy_ - 1)])
+            row[cx_] = key
+            if cx_ + 1 < w and row[cx_ + 1] == ".":
+                stack.append((cx_ + 1, cy_))
+            if cx_ > 0 and row[cx_ - 1] == ".":
+                stack.append((cx_ - 1, cy_))
+            if cy_ + 1 < h and grid[cy_ + 1][cx_] == ".":
+                stack.append((cx_, cy_ + 1))
+            if cy_ > 0 and grid[cy_ - 1][cx_] == ".":
+                stack.append((cx_, cy_ - 1))
 
     # -- flips / regions -------------------------------------------------
     def flip_h(self) -> None:
@@ -434,21 +531,36 @@ class Canvas:
 
     def copy_region(self, x: int, y: int, w: int, h: int) -> list[str]:
         """Copy a rectangle as text rows (clipped). For reuse across frames."""
-        rows = []
+        out: list[str] = []
+        grid, gw, gh = self.grid, self.w, self.h
+        left = max(0, -x)
+        right = min(w, gw - x)
         for yy in range(y, y + h):
-            rows.append("".join(self.get(xx, yy) for xx in range(x, x + w)))
-        return rows
+            if yy < 0 or yy >= gh or right <= left:
+                out.append("." * w)
+                continue
+            row = grid[yy]
+            out.append("." * left + "".join(row[x + left:x + right])
+                       + "." * (w - right))
+        return out
 
     def paste_region(self, x: int, y: int, rows: list[str], mirror: bool = False) -> None:
         """Paste text rows. mirror flips them horizontally first."""
         if mirror:
             rows = [r[::-1] for r in rows]
+        w, h, grid, pal = self.w, self.h, self.grid, self.palette
         for j, row in enumerate(rows):
+            yy = y + j
+            in_y = 0 <= yy < h
             for i, ch in enumerate(row):
                 if ch == "_":
                     continue
-                self._check_key(ch)
-                self.px(ch, x + j * 0 + i, y + j)
+                if ch != "." and ch not in pal:
+                    self._check_key(ch)
+                if in_y:
+                    xx = x + i
+                    if 0 <= xx < w:
+                        grid[yy][xx] = ch
 
     # -- text windows (LLM detail pass) -----------------------------------
     def block(self, x: int, y: int, text: str | list[str]) -> None:
@@ -471,11 +583,23 @@ class Canvas:
         for i, r in enumerate(rows):
             if len(r) != w0:
                 raise GridError(f"ragged block row {i}: {len(r)} vs {w0} ({r!r})")
+        pal = self.palette
+        for r in rows:
+            for ch in r:
+                if ch != "_" and ch != "." and ch not in pal:
+                    self._check_key(ch)
+        w, h, grid = self.w, self.h, self.grid
+        for i, r in enumerate(rows):
+            yy = y + i
+            if yy < 0 or yy >= h:
+                continue
+            row = grid[yy]
             for j, ch in enumerate(r):
                 if ch == "_":
                     continue
-                self._check_key(ch)
-                self.px(ch, x + j, y + i)
+                xx = x + j
+                if 0 <= xx < w:
+                    row[xx] = ch
 
     def block_mirror(self, cx: float, x: int, y: int, text: str | list[str]) -> None:
         """Block + its mirror twin across x=cx (rows flipped so design mirrors)."""
@@ -515,40 +639,60 @@ class Canvas:
         with the majority neighbour key. Eyes (o) and glints (w) are kept,
         and so is this canvas's ink role. Returns pixels changed. Fixes
         'noise and plastic' cheaply."""
-        keep = tuple(set(keep) | {self.ink})
+        keep = set(keep) | {self.ink}
+        w, h, grid = self.w, self.h, self.grid
         changed = 0
-        for y in range(self.h):
-            for x in range(self.w):
-                k = self.grid[y][x]
-                if k in (".",) or k in keep:
+        for y in range(h):
+            row = grid[y]
+            for x in range(w):
+                k = row[x]
+                if k == "." or k in keep:
                     continue
-                nbs = [self.grid[ny][nx] for nx, ny in
-                       ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
-                       if self.in_bounds(nx, ny) and self.grid[ny][nx] not in (".",)]
+                nbs = []
+                if x + 1 < w and row[x + 1] != ".":
+                    nbs.append(row[x + 1])
+                if x > 0 and row[x - 1] != ".":
+                    nbs.append(row[x - 1])
+                if y + 1 < h and grid[y + 1][x] != ".":
+                    nbs.append(grid[y + 1][x])
+                if y > 0 and grid[y - 1][x] != ".":
+                    nbs.append(grid[y - 1][x])
                 if not nbs:
                     continue
                 if k not in nbs and len(set(nbs)) == 1:
-                    self.grid[y][x] = nbs[0]
+                    row[x] = nbs[0]
                     changed += 1
         return changed
 
     # -- ink (call once, at end) -------------------------------------------
     def auto_ink(self) -> None:
         """1px ink ring around silhouette. Call ONCE at end, not per part.
-        Per-part outlining = balloons-glued-together seams."""
-        union = [[c != "." for c in row] for row in self.grid]
-        for yy in range(self.h):
-            for xx in range(self.w):
-                if union[yy][xx]:
-                    continue
-                touch = False
-                for nx_, ny_ in ((xx + 1, yy), (xx - 1, yy),
-                                 (xx, yy + 1), (xx, yy - 1)):
-                    if 0 <= nx_ < self.w and 0 <= ny_ < self.h and union[ny_][nx_]:
-                        touch = True
-                        break
-                if touch:
-                    self.grid[yy][xx] = self.ink
+        Per-part outlining = balloons-glued-together seams.
+
+        Bitmask rasterizer: one int per row (bit x = column x); the ring is
+        every empty cell orthogonally adjacent to a painted cell — computed
+        with shifts instead of a per-pixel loop."""
+        w, h, grid = self.w, self.h, self.grid
+        rows = ["".join(r) for r in grid]
+        chars = set("".join(rows))
+        trans = str.maketrans({c: ("0" if c == "." else "1") for c in chars})
+        masks = [int(r.translate(trans)[::-1], 2) for r in rows]
+        full = (1 << w) - 1
+        ink = self.ink
+        for y in range(h):
+            same = masks[y]
+            nb = masks[y - 1] if y > 0 else 0
+            if y + 1 < h:
+                nb |= masks[y + 1]
+            nb |= (same << 1) | (same >> 1)
+            bits = nb & ~same & full
+            if not bits:
+                continue
+            row = grid[y]
+            while bits:
+                low = bits & -bits
+                row[low.bit_length() - 1] = ink
+                bits ^= low
 
     def selout(self, sides: tuple[str, ...] = ("top", "left")) -> int:
         """Selective outline: recolor lit-side silhouette ink to each
@@ -566,33 +710,45 @@ class Canvas:
             want = [dirs[s] for s in sides]
         except KeyError as e:
             raise SpecError(f"sides must be top/left/bottom/right, got {e}")
+        w, h, grid = self.w, self.h, self.grid
+        ink, ramps, pal = self.ink, self.ramps, self.palette
         cands: list[tuple[int, int, str]] = []
-        for y in range(self.h):
-            for x in range(self.w):
-                if self.grid[y][x] != self.ink:
+        for y in range(h):
+            row = grid[y]
+            if ink not in row:
+                continue
+            for x in range(w):
+                if row[x] != ink:
                     continue
                 face = None
                 for dx, dy in want:
-                    if self.get(x + dx, y + dy) == ".":
+                    nx, ny = x + dx, y + dy
+                    if (nx < 0 or nx >= w or ny < 0 or ny >= h
+                            or grid[ny][nx] == "."):
                         face = (dx, dy)
                         break
                 if face is None:
                     continue
-                k = self.get(x - face[0], y - face[1])
-                if k in (".", self.ink, "_") or k not in self.ramps:
+                nx, ny = x - face[0], y - face[1]
+                if nx < 0 or nx >= w or ny < 0 or ny >= h:
                     continue
-                deep = self.ramps[k]
-                if deep in self.palette:
+                k = grid[ny][nx]
+                if k == "." or k == ink or k == "_" or k not in ramps:
+                    continue
+                deep = ramps[k]
+                if deep in pal:
                     cands.append((x, y, deep))
         for x, y, deep in cands:
-            self.grid[y][x] = deep
+            grid[y][x] = deep
         kept = 0
         for x, y, deep in cands:
-            if any(self.get(x + dx, y + dy) == deep
-                   for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            if ((x + 1 < w and grid[y][x + 1] == deep)
+                    or (x > 0 and grid[y][x - 1] == deep)
+                    or (y + 1 < h and grid[y + 1][x] == deep)
+                    or (y > 0 and grid[y - 1][x] == deep)):
                 kept += 1
             else:
-                self.grid[y][x] = self.ink  # would strand a lone pixel — keep ink
+                grid[y][x] = ink  # would strand a lone pixel — keep ink
         return kept
 
     # -- io -----------------------------------------------------------------

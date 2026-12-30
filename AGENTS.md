@@ -21,7 +21,7 @@ then `import pixellm` (needs `pip install pillow numpy scipy`). Same API as the 
 
 ```python
 import pixellm
-print(pixellm.__version__)            # 1.1.0
+print(pixellm.__version__)            # 1.2.0
 from pixellm import Canvas, HERO_PALETTE, HERO_RAMPS
 ```
 
@@ -121,7 +121,7 @@ pixel-level list, or `keep`.
 `NAME.txt` — palette lines, optional `# ramps: a>b`, `---`, one char per pixel:
 
 ```
-# pixellm 1.1.0
+# pixellm 1.2.0
 o = #201722 ink
 s = #e8b07a skin
 # ramps: s>S

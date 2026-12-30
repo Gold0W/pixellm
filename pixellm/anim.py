@@ -17,8 +17,6 @@ del annotations
 
 
 #: Frame durations in ms, per action. 6-8fps reads sneaky/tired, 60ms brisk.
-
-#: Frame durations in ms, per action. 6-8fps reads sneaky/tired, 60ms brisk.
 TIMINGS = {
     "idle": [220, 180],          # 2-frame bob: contact, passing
     "walk": [120, 100, 120, 100],  # 4-frame: contact, passing, mirror, passing
@@ -28,7 +26,7 @@ TIMINGS = {
     # windup, anticipation, smear, impact, burst, debris, recover, settle
     "hurt": [90, 220],           # flash, hold
     "cast": [280, 120, 80, 200],  # gather, channel, release, dissipate:
-    # blessed by the mage32 golden (examples/mage32.py ships these beats).
+    # blessed by the mage32 golden cast.
 }
 
 
@@ -39,12 +37,17 @@ def clone(canvas):
 def shifted(canvas, dx: int, dy: int):
     """Copy moved by (dx, dy), clipped. For anticipation/squash tests."""
     c = canvas.clone()
-    c.grid = [["." for _ in range(c.w)] for _ in range(c.h)]
-    for y in range(canvas.h):
-        for x in range(canvas.w):
-            k = canvas.grid[y][x]
-            if k != "." and c.in_bounds(x + dx, y + dy):
-                c.grid[y + dy][x + dx] = k
+    w, h = canvas.w, canvas.h
+    grid = [["."] * w for _ in range(h)]
+    src = canvas.grid
+    x0 = max(0, dx)
+    x1 = min(w, w + dx)
+    if x1 > x0:
+        for y in range(h):
+            sy = y - dy
+            if 0 <= sy < h:
+                grid[y][x0:x1] = src[sy][x0 - dx:x1 - dx]
+    c.grid = grid
     return c
 
 
@@ -90,11 +93,10 @@ def hurt_flash(base, flash: str = "w", dx: int = -1):
         from .errors import UnknownKeyError
         raise UnknownKeyError(f"flash key {flash!r} not in palette")
     hurt = base.clone()
+    ink = base.ink
+    grid = hurt.grid
     for y in range(hurt.h):
-        for x in range(hurt.w):
-            k = hurt.grid[y][x]
-            if k not in (".", "o"):
-                hurt.grid[y][x] = flash
+        grid[y] = [k if (k == "." or k == ink) else flash for k in grid[y]]
     return shifted(hurt, dx, 0)
 
 
@@ -389,7 +391,6 @@ def flip_figure(canvas) -> "Canvas":
     never invented). Light response does NOT mirror on its own, so inspect
     the result and repaint bands by hand — same warning as walk_cycle(),
     mechanized halfway, not magic."""
-    from .canvas import Canvas
     out = canvas.clone()
     out.flip_h()
     fwd = dict(canvas.ramps)
@@ -405,11 +406,8 @@ def flip_figure(canvas) -> "Canvas":
             swap[k] = fwd[k]
         else:
             swap[k] = k
-    for y in range(out.h):
-        for x in range(out.w):
-            k = out.grid[y][x]
-            if k != ".":
-                out.grid[y][x] = swap.get(k, k)
+    table = str.maketrans(swap)
+    out.grid = [list("".join(row).translate(table)) for row in out.grid]
     return out
 
 

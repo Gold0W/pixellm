@@ -38,11 +38,9 @@ def suggest_merges(canvas, over_by: int = 1,
     Pure suggestion — nothing is rewired. Human picks, then repaints.
     min_dist ceiling: neighbours at/above it are never suggested."""
     import math
-    counts: dict[str, int] = {}
-    for r in canvas.rows():
-        for ch in r:
-            if ch != ".":
-                counts[ch] = counts.get(ch, 0) + 1
+    joined = "".join(canvas.rows())
+    counts: dict[str, int] = {ch: joined.count(ch) for ch in set(joined)
+                              if ch != "."}
     cands = sorted((k for k in counts if k != canvas.ink),
                    key=lambda k: (counts[k], k))
     pal = canvas.palette
@@ -54,10 +52,11 @@ def suggest_merges(canvas, over_by: int = 1,
     out = []
     for k in cands[:max(0, over_by)]:
         best, best_d = None, float("inf")
+        krgb = rgb(k)
         for j in counts:
             if j == k or j == canvas.ink or j not in pal:
                 continue
-            d = math.dist(rgb(k), rgb(j))
+            d = math.dist(krgb, rgb(j))
             if (d, j) < (best_d, best or ""):
                 best, best_d = j, d
         if best is not None and best_d < min_dist:
@@ -91,7 +90,7 @@ def fix(canvas, aggressive: bool = False, keeps=None, house=None,
     dry_run: preview only — compute the report, then revert the grid AND the
     history entry, so the canvas is bit-identical (nothing applied, nothing
     saved by callers that respect the flag)."""
-    from .validate import check
+    from .validate import check, _bitrows, _occ_rows
     keep_set = tuple(set(keeps if keeps is not None else KEEP) | {canvas.ink})
     canvas.snapshot("autofix")
     fixed: dict[str, int] = {}
@@ -101,18 +100,33 @@ def fix(canvas, aggressive: bool = False, keeps=None, house=None,
         fixed["despeckled"] = n
 
     # fill 1px interior holes: '.' fully enclosed by one non-ink key
+    # (row bitmasks: same rule as check()'s interior_hole finding)
     holes = 0
-    for y in range(canvas.h):
-        for x in range(canvas.w):
-            if canvas.grid[y][x] != ".":
-                continue
-            nbs = [canvas.grid[ny][nx] for nx, ny in
-                   ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
-                   if canvas.in_bounds(nx, ny)]
-            if (len(nbs) == 4 and len(set(nbs)) == 1
-                    and nbs[0] not in (".", canvas.ink)):
-                canvas.grid[y][x] = nbs[0]
-                holes += 1
+    w_, h_ = canvas.w, canvas.h
+    if w_ >= 3 and h_ >= 3:
+        rows = canvas.rows()
+        chars = set("".join(rows)) | {canvas.ink}
+        masks = _bitrows(rows, w_, chars)
+        occ = _occ_rows(rows, w_, chars)
+        full = (1 << w_) - 1
+        air = [full ^ m for m in occ]
+        edge_clear = full & ~1 & ~(1 << (w_ - 1))
+        for k in sorted(chars - {".", canvas.ink}):
+            mk = masks[k]
+            for y in range(1, h_ - 1):
+                same = mk[y]
+                if not same:
+                    continue
+                hb = ((same << 1) & (same >> 1) & mk[y - 1] & mk[y + 1]
+                      & air[y] & edge_clear)
+                if not hb:
+                    continue
+                row = canvas.grid[y]
+                while hb:
+                    low = hb & -hb
+                    row[low.bit_length() - 1] = k
+                    holes += 1
+                    hb ^= low
     if holes:
         fixed["holes_filled"] = holes
 
