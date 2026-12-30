@@ -1,0 +1,81 @@
+{
+ "size": [
+  16,
+  16
+ ],
+ "scale": 6,
+ "bg": null,
+ "meta": {
+  "version": "pixellm-atlas-1",
+  "size": [
+   16,
+   16
+  ],
+  "scale": 6,
+  "bg": null,
+  "spacing": 0,
+  "margin": 0,
+  "rotated": false,
+  "trimmed": false
+ },
+ "frames": [
+  {
+   "index": 0,
+   "rect": [
+    0,
+    0,
+    16,
+    16
+   ],
+   "duration": 250,
+   "tag": null,
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "index": 1,
+   "rect": [
+    0,
+    0,
+    16,
+    16
+   ],
+   "duration": 250,
+   "tag": null,
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  }
+ ],
+ "frameTags": [
+  {
+   "name": "frame0",
+   "from": 0,
+   "to": 0
+  },
+  {
+   "name": "frame1",
+   "from": 1,
+   "to": 1
+  }
+ ]
+}

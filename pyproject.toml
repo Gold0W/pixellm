@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pixellm"
+version = "1.0.0"
+description = "Deterministic pixel-art toolkit for 8..64px sprites: text is truth, renders are reproducible, findings are structured"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = ["pillow>=10", "numpy>=1.24", "scipy>=1.10"]
+keywords = ["pixel-art", "sprite", "spritesheet", "animation", "llm", "agent", "gamedev"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Games/Entertainment",
+]
+
+[project.scripts]
+pixellm = "pixellm.__main__:main"
+
+[tool.setuptools]
+packages = ["pixellm"]
+
+[tool.setuptools.package-data]
+pixellm = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

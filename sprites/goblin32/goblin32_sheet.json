@@ -1,0 +1,81 @@
+{
+ "size": [
+  32,
+  32
+ ],
+ "scale": 4,
+ "meta": {
+  "version": "pixellm-atlas-1",
+  "size": [
+   32,
+   32
+  ],
+  "scale": 4,
+  "spacing": 0,
+  "margin": 0,
+  "rotated": false,
+  "trimmed": false
+ },
+ "frames": [
+  {
+   "label": "idle0 club-low",
+   "index": 0,
+   "rect": [
+    0,
+    0,
+    32,
+    32
+   ],
+   "duration": null,
+   "tag": "idle0 club-low",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  {
+   "label": "idle1 club-high",
+   "index": 1,
+   "rect": [
+    32,
+    0,
+    32,
+    32
+   ],
+   "duration": null,
+   "tag": "idle1 club-high",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  }
+ ],
+ "frameTags": [
+  {
+   "name": "idle0 club-low",
+   "from": 0,
+   "to": 0
+  },
+  {
+   "name": "idle1 club-high",
+   "from": 1,
+   "to": 1
+  }
+ ]
+}

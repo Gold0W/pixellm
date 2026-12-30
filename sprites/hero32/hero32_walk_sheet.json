@@ -1,0 +1,139 @@
+{
+ "size": [
+  32,
+  32
+ ],
+ "scale": 4,
+ "meta": {
+  "version": "pixellm-atlas-1",
+  "size": [
+   32,
+   32
+  ],
+  "scale": 4,
+  "spacing": 0,
+  "margin": 0,
+  "rotated": false,
+  "trimmed": false
+ },
+ "frames": [
+  {
+   "label": "walk-a",
+   "index": 0,
+   "rect": [
+    0,
+    0,
+    32,
+    32
+   ],
+   "duration": null,
+   "tag": "walk-a",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  {
+   "label": "stand",
+   "index": 1,
+   "rect": [
+    32,
+    0,
+    32,
+    32
+   ],
+   "duration": null,
+   "tag": "stand",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  {
+   "label": "walk-b",
+   "index": 2,
+   "rect": [
+    64,
+    0,
+    32,
+    32
+   ],
+   "duration": null,
+   "tag": "walk-b",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  {
+   "label": "stand",
+   "index": 3,
+   "rect": [
+    96,
+    0,
+    32,
+    32
+   ],
+   "duration": null,
+   "tag": "stand",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  }
+ ],
+ "frameTags": [
+  {
+   "name": "walk-a",
+   "from": 0,
+   "to": 0
+  },
+  {
+   "name": "stand",
+   "from": 1,
+   "to": 1
+  },
+  {
+   "name": "walk-b",
+   "from": 2,
+   "to": 2
+  },
+  {
+   "name": "stand",
+   "from": 3,
+   "to": 3
+  }
+ ]
+}

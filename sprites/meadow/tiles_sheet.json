@@ -1,0 +1,487 @@
+{
+ "size": [
+  16,
+  16
+ ],
+ "scale": 4,
+ "meta": {
+  "version": "pixellm-atlas-1",
+  "size": [
+   16,
+   16
+  ],
+  "scale": 4,
+  "spacing": 0,
+  "margin": 0,
+  "rotated": false,
+  "trimmed": false
+ },
+ "frames": [
+  {
+   "label": "m0",
+   "index": 0,
+   "rect": [
+    0,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m0",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m1",
+   "index": 1,
+   "rect": [
+    16,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m1",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m2",
+   "index": 2,
+   "rect": [
+    32,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m2",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m3",
+   "index": 3,
+   "rect": [
+    48,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m3",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m4",
+   "index": 4,
+   "rect": [
+    64,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m4",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m5",
+   "index": 5,
+   "rect": [
+    80,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m5",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m6",
+   "index": 6,
+   "rect": [
+    96,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m6",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m7",
+   "index": 7,
+   "rect": [
+    112,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m7",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m8",
+   "index": 8,
+   "rect": [
+    128,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m8",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m9",
+   "index": 9,
+   "rect": [
+    144,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m9",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m10",
+   "index": 10,
+   "rect": [
+    160,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m10",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m11",
+   "index": 11,
+   "rect": [
+    176,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m11",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m12",
+   "index": 12,
+   "rect": [
+    192,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m12",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m13",
+   "index": 13,
+   "rect": [
+    208,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m13",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m14",
+   "index": 14,
+   "rect": [
+    224,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m14",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  {
+   "label": "m15",
+   "index": 15,
+   "rect": [
+    240,
+    0,
+    16,
+    16
+   ],
+   "duration": null,
+   "tag": "m15",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  }
+ ],
+ "frameTags": [
+  {
+   "name": "m0",
+   "from": 0,
+   "to": 0
+  },
+  {
+   "name": "m1",
+   "from": 1,
+   "to": 1
+  },
+  {
+   "name": "m2",
+   "from": 2,
+   "to": 2
+  },
+  {
+   "name": "m3",
+   "from": 3,
+   "to": 3
+  },
+  {
+   "name": "m4",
+   "from": 4,
+   "to": 4
+  },
+  {
+   "name": "m5",
+   "from": 5,
+   "to": 5
+  },
+  {
+   "name": "m6",
+   "from": 6,
+   "to": 6
+  },
+  {
+   "name": "m7",
+   "from": 7,
+   "to": 7
+  },
+  {
+   "name": "m8",
+   "from": 8,
+   "to": 8
+  },
+  {
+   "name": "m9",
+   "from": 9,
+   "to": 9
+  },
+  {
+   "name": "m10",
+   "from": 10,
+   "to": 10
+  },
+  {
+   "name": "m11",
+   "from": 11,
+   "to": 11
+  },
+  {
+   "name": "m12",
+   "from": 12,
+   "to": 12
+  },
+  {
+   "name": "m13",
+   "from": 13,
+   "to": 13
+  },
+  {
+   "name": "m14",
+   "from": 14,
+   "to": 14
+  },
+  {
+   "name": "m15",
+   "from": 15,
+   "to": 15
+  }
+ ]
+}

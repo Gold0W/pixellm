@@ -1,0 +1,226 @@
+{
+ "size": [
+  12,
+  10
+ ],
+ "scale": 4,
+ "meta": {
+  "version": "pixellm-atlas-1",
+  "size": [
+   12,
+   10
+  ],
+  "scale": 4,
+  "spacing": 0,
+  "margin": 0,
+  "rotated": false,
+  "trimmed": false
+ },
+ "frames": [
+  {
+   "label": "BARREL_10",
+   "index": 0,
+   "rect": [
+    0,
+    0,
+    12,
+    10
+   ],
+   "duration": null,
+   "tag": "BARREL_10",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 10
+   }
+  },
+  {
+   "label": "BUSH_10",
+   "index": 1,
+   "rect": [
+    12,
+    0,
+    12,
+    10
+   ],
+   "duration": null,
+   "tag": "BUSH_10",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 10
+   }
+  },
+  {
+   "label": "CHEST_12",
+   "index": 2,
+   "rect": [
+    24,
+    0,
+    12,
+    10
+   ],
+   "duration": null,
+   "tag": "CHEST_12",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 10
+   }
+  },
+  {
+   "label": "FLOWER_6",
+   "index": 3,
+   "rect": [
+    36,
+    0,
+    12,
+    10
+   ],
+   "duration": null,
+   "tag": "FLOWER_6",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 10
+   }
+  },
+  {
+   "label": "ROCK_8",
+   "index": 4,
+   "rect": [
+    48,
+    0,
+    12,
+    10
+   ],
+   "duration": null,
+   "tag": "ROCK_8",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 10
+   }
+  },
+  {
+   "label": "TORCH_10",
+   "index": 5,
+   "rect": [
+    60,
+    0,
+    12,
+    10
+   ],
+   "duration": null,
+   "tag": "TORCH_10",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 10
+   }
+  },
+  {
+   "label": "TREE_16",
+   "index": 6,
+   "rect": [
+    72,
+    0,
+    12,
+    10
+   ],
+   "duration": null,
+   "tag": "TREE_16",
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 10
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 10
+   }
+  }
+ ],
+ "frameTags": [
+  {
+   "name": "BARREL_10",
+   "from": 0,
+   "to": 0
+  },
+  {
+   "name": "BUSH_10",
+   "from": 1,
+   "to": 1
+  },
+  {
+   "name": "CHEST_12",
+   "from": 2,
+   "to": 2
+  },
+  {
+   "name": "FLOWER_6",
+   "from": 3,
+   "to": 3
+  },
+  {
+   "name": "ROCK_8",
+   "from": 4,
+   "to": 4
+  },
+  {
+   "name": "TORCH_10",
+   "from": 5,
+   "to": 5
+  },
+  {
+   "name": "TREE_16",
+   "from": 6,
+   "to": 6
+  }
+ ]
+}

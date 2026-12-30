@@ -1,0 +1,34 @@
+P = #ff77a8
+b = #125359
+c = #29adff
+d = #1d2b53
+f = #ffa300
+g = #00e436
+m = #008751
+n = #2b2f4e
+o = #000000
+p = #7e2553
+r = #ff004d
+s = #83769c
+t = #ffccaa
+u = #555f72
+w = #fff1e8
+y = #ffec27
+# ramps: P>r b>d c>u d>o f>o g>m m>b n>d p>o r>o s>n t>f u>d w>y y>f
+---
+................
+................
+................
+................
+.....oooooo.....
+...ooggggggoo...
+..oggwgggggggo..
+.ogggwwgggggggo.
+.oggggggggggggo.
+.oggggggggmmmgo.
+.oggggoggommmmo.
+..oggggggmmmmmo.
+...ommmmmmmmmo..
+..ommmmmmmmmmo..
+...ommmmmmmmo...
+....oooooooo....

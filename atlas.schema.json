@@ -1,0 +1,60 @@
+{
+  "$id": "https://pixellm/atlas.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "pixellm atlas sidecar (save_gif / save_sheet --json)",
+  "description": "Engine bridge: rects + durations + tags so importers slice without re-measuring. Tight pack unless meta.spacing > 0.",
+  "type": "object",
+  "required": ["size", "scale", "meta", "frames", "frameTags"],
+  "properties": {
+    "size": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"type": "integer"}
+    },
+    "scale": {"type": "integer"},
+    "bg": {"type": ["string", "null"]},
+    "meta": {
+      "type": "object",
+      "required": ["version", "size", "scale", "spacing", "margin", "rotated", "trimmed"],
+      "properties": {
+        "version": {"type": "string"},
+        "size": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer"}},
+        "scale": {"type": "integer"},
+        "bg": {"type": ["string", "null"]},
+        "spacing": {"type": "integer"},
+        "margin": {"type": "integer"},
+        "rotated": {"type": "boolean"},
+        "trimmed": {"type": "boolean"}
+      }
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "rect"],
+        "properties": {
+          "index": {"type": "integer"},
+          "label": {"type": ["string", "null"]},
+          "rect": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer"}},
+          "duration": {"type": ["integer", "null"]},
+          "tag": {"type": ["string", "null"]},
+          "rotated": {"type": "boolean"},
+          "trimmed": {"type": "boolean"},
+          "spriteSourceSize": {"type": "object"},
+          "sourceSize": {"type": "object"}
+        }
+      }
+    },
+    "frameTags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "from", "to"],
+        "properties": {
+          "name": {"type": "string"},
+          "from": {"type": "integer"},
+          "to": {"type": "integer"}
+        }
+      }
+    }
+  }
+}
