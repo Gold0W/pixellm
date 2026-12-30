@@ -187,13 +187,22 @@ def sprite_text_with_ruler(canvas, map_palette: dict[str, str] | None = None) ->
 
 
 def save_view(canvas, path: str, scale: int = 8) -> None:
-    """Inspection sheet: 1x + 4x + 8x ruler grid + silhouette. Judge 1x first."""
+    """Inspection sheet: 1x + zoomed detail + ruler grid + silhouette. Judge 1x first.
+
+    No size cap: for canvases larger than 64px the grid and detail zooms
+    shrink automatically so the sheet stays a few hundred pixels wide
+    (unchanged at <=64px).
+    """
     from PIL import Image, ImageDraw
     from .canvas import hex_rgba
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     w, h = canvas.w, canvas.h
     base = _base(canvas)
+    m = max(w, h)
+    scale = max(1, min(scale, max(1, 768 // m)))    # grid panel <= ~768px
+    dz = max(1, min(4, max(1, 384 // m)))           # detail panel <= ~384px
+    step = 2 if scale >= 4 else (8 if scale >= 2 else 16)
 
     def on_bg(img, color: str):
         bg = Image.new("RGBA", img.size, hex_rgba(color))
@@ -202,20 +211,20 @@ def save_view(canvas, path: str, scale: int = 8) -> None:
 
     BG = "#c8b98c"
     g1 = on_bg(base, BG)
-    g4 = on_bg(base, BG).resize((w * 4, h * 4), Image.NEAREST)
+    gd = on_bg(base, BG).resize((w * dz, h * dz), Image.NEAREST)
     big = on_bg(base, BG).resize((w * scale, h * scale), Image.NEAREST)
 
     pad = 22
     grid_img = Image.new("RGBA", (big.width + pad, big.height + pad), (29, 26, 34, 255))
     grid_img.alpha_composite(big, (pad, pad))
     d = ImageDraw.Draw(grid_img)
-    for gx in range(0, w + 1, 2):
-        col = (255, 0, 255, 170 if gx % 8 == 0 else 80)
+    for gx in range(0, w + 1, step):
+        col = (255, 0, 255, 170 if gx % (step * 4) == 0 else 80)
         d.line([(pad + gx * scale, pad), (pad + gx * scale, grid_img.height)], fill=col)
         if gx < w:
             d.text((pad + gx * scale + 1, 4), str(gx), fill=(240, 230, 210, 255))
-    for gy in range(0, h + 1, 2):
-        col = (255, 0, 255, 170 if gy % 8 == 0 else 80)
+    for gy in range(0, h + 1, step):
+        col = (255, 0, 255, 170 if gy % (step * 4) == 0 else 80)
         d.line([(pad, pad + gy * scale), (grid_img.width, pad + gy * scale)], fill=col)
         if gy < h:
             d.text((2, pad + gy * scale + 1), str(gy), fill=(240, 230, 210, 255))
@@ -223,21 +232,24 @@ def save_view(canvas, path: str, scale: int = 8) -> None:
     alpha = base.getchannel("A").point(lambda a: 255 if a > 200 else 0)
     sil = Image.new("RGBA", (w, h), hex_rgba(BG))
     sil.paste((32, 24, 36, 255), mask=alpha)
-    sil4 = sil.resize((w * 4, h * 4), Image.NEAREST)
+    sild = sil.resize((w * dz, h * dz), Image.NEAREST)
 
-    out = Image.new("RGBA", (grid_img.width + 8 + max(w * 4, 64) + 8,
-                             max(grid_img.height, h * 4 + 8 + 32 + 8 + h * 4 + 32)),
+    right_w = max(w * dz, 64)
+    y1 = 8
+    y_d = y1 + h + 32 + 8
+    y_s = y_d + h * dz + 32 + 8
+    out = Image.new("RGBA", (grid_img.width + 8 + right_w + 8,
+                             max(grid_img.height, y_s + h * dz + 32)),
                     (29, 26, 34, 255))
     out.alpha_composite(grid_img, (0, 0))
     rx = grid_img.width + 8
-    out.alpha_composite(g1, (rx, 8))
+    out.alpha_composite(g1, (rx, y1))
     d2 = ImageDraw.Draw(out)
-    d2.text((rx, 8 + h + 2), f"{w}x{h} 1x", fill=(240, 230, 210, 255))
-    out.alpha_composite(g4, (rx, 8 + 32 + 8))
-    d2.text((rx, 8 + 32 + 8 + h * 4 + 2), "4x", fill=(240, 230, 210, 255))
-    out.alpha_composite(sil4, (rx, 8 + 32 + 8 + h * 4 + 16 + 16))
-    d2.text((rx, 8 + 32 + 8 + h * 4 + 16 + 16 + h * 4 + 2),
-            "silhouette", fill=(240, 230, 210, 255))
+    d2.text((rx, y1 + h + 2), f"{w}x{h} 1x", fill=(240, 230, 210, 255))
+    out.alpha_composite(gd, (rx, y_d))
+    d2.text((rx, y_d + h * dz + 2), f"{dz}x", fill=(240, 230, 210, 255))
+    out.alpha_composite(sild, (rx, y_s))
+    d2.text((rx, y_s + h * dz + 2), "silhouette", fill=(240, 230, 210, 255))
     out.crop(out.getbbox()).save(p)
 
 

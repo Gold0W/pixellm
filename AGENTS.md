@@ -7,16 +7,21 @@ yours. This file only covers what pixellm is and how to drive it.
 pixellm is a Python toolkit that turns **code into exact pixel grids**:
 
 - deterministic drawing ops (integer, clipped, never anti-aliased)
+- **any canvas size** (1px and up — no upper cap; big canvases get a 32-color budget and auto-scaled views)
 - a named-palette text format (`.txt`) that is the source of truth
 - proven windows you can paste instead of redrawing (faces, hair, armor, weapons)
 - measurement + structured findings (`issues()`), and a verdict (`review()`)
 - animation, tiles, GIF/sheet/atlas export
 
+One file is enough to start:
+`curl.exe -L -o pixellm.py https://raw.githubusercontent.com/Gold0W/pixellm/main/pixellm.py`
+then `import pixellm` (needs `pip install pillow numpy scipy`). Same API as the package.
+
 ## Setup check
 
 ```python
 import pixellm
-print(pixellm.__version__)            # 1.0.0
+print(pixellm.__version__)            # 1.1.0
 from pixellm import Canvas, HERO_PALETTE, HERO_RAMPS
 ```
 
@@ -40,7 +45,7 @@ python -m pixellm --help
 ```python
 from pixellm import Canvas, HERO_PALETTE, HERO_RAMPS, HUMAN_32, issues
 
-c = Canvas(32, 32, HERO_PALETTE, HERO_RAMPS)   # 1..64 per side
+c = Canvas(32, 32, HERO_PALETTE, HERO_RAMPS)   # any size >= 1 (no upper cap)
 c.ellipse("s", 11, 3, 10, 10)                   # x, y, w, h  (fill by default)
 c.rect("c", 12, 23, 4, 6, fill=False)           # outline-only when fill=False
 c.limb("c", 13, 23, 12, 28, 4, 3)               # tapered quad between joints
@@ -116,7 +121,7 @@ pixel-level list, or `keep`.
 `NAME.txt` — palette lines, optional `# ramps: a>b`, `---`, one char per pixel:
 
 ```
-# pixellm 1.0.0
+# pixellm 1.1.0
 o = #201722 ink
 s = #e8b07a skin
 # ramps: s>S
@@ -236,9 +241,67 @@ matching builtin (`ValueError` / `KeyError` / `IndexError`):
 
 ## Rules that are product constraints, not art advice
 
-- 1..64 px per side. One cell per pixel. Fully opaque or transparent — no AA,
-  no partial alpha, no resampling (integer nearest scales only).
-- Every pixel is a palette key. Budget by size (`budget_for_size`).
+- Any canvas size from 1 px up — no upper cap. One cell per pixel. Fully
+  opaque or transparent — no AA, no partial alpha, no resampling (integer
+  nearest scales only).
+- Every pixel is a palette key. Budget by size (`budget_for_size`: ≤16px 12,
+  ≤32px 16, ≤64px 24, larger 32).
 - `snapshot()` before risky edits; `undo()` restores. `clone()` deep-copies.
 - Don't invent numbers the library already measures: call `issues()`,
   `review()`, `fingerprint`, `motion_report()`.
+
+## Complete recipes (build → check → export)
+
+### A character sprite
+
+```python
+from pixellm import (Canvas, HERO_PALETTE, HERO_RAMPS, HUMAN_32, HAIR_SPIKY_32,
+                     TUNIC_32, GREAVE_32, BOOTS_32, issues, review, check)
+
+c = Canvas(20, 32, HERO_PALETTE, HERO_RAMPS)
+c.block(4, 0, HAIR_SPIKY_32)        # hair BEFORE face (fringe '_' keeps the face)
+c.block(6, 5, HUMAN_32)             # 8x6 proven face
+c.block(4, 12, TUNIC_32)            # 12x9 torso + belt seat
+c.block(4, 21, GREAVE_32)           # shin plates
+c.block(4, 27, BOOTS_32)            # boots
+c.auto_ink()                        # once, at the end
+for i in issues(c): print(i["severity"], i["code"], i.get("at"))
+rep = review(c, keeps=("w",))
+print(rep["verdict"]["verdict"], rep["verdict"]["fix_list"])
+c.save_txt("hero.txt"); c.save_view("hero_view.png")   # look at 1x first!
+```
+
+Or one call: `assemble_figure(hair="HAIR_SPIKY_32", torso="TUNIC_32", ...)`
+(slots: `shield hair face torso helm pauldron greave boots`; review with
+`keeps=FIGURE_KEEPS`). For a **large** canvas (e.g. 256×256) just pass bigger
+numbers to `Canvas(...)` — there is no size cap; `save_view` auto-scales.
+
+### An animation
+
+```python
+from pixellm import load_txt, anim
+base = load_txt("hero.txt")
+frames = anim.idle_bob(base, amp=1)            # 2 frames
+anim.save_gif(frames, "idle.gif", scale=4, durations=anim.TIMINGS["idle"])
+print(anim.registration(frames))               # ground/pivot drift scores
+print(anim.motion_report(frames))              # diffs / holds / loop seam
+```
+
+Redraw poses (don't slide parts): `walk_cycle(contact, passing)`, `smear`,
+`hurt_flash`, `take_hit`, `arc_trail`, `lagged`, `burst`, `projectile`.
+Action beats: `TIMINGS` = `idle walk blink attack heavy hurt cast`.
+Folder review: `review_folder("frames/")` reads `timings.json`
+(`{"preset": "attack"}` or `{"durations": [...]}`).
+
+### A tile scene
+
+```python
+from pixellm import HERO_PALETTE, grass47_set, assemble47, place, load_txt
+tiles = grass47_set(HERO_PALETTE)              # 47-blob autotile set
+scene, used = assemble47(["gggggg", "gggggg", "gggggg"], {"g": tiles})
+place(scene, load_txt("hero.txt"), 32, 16)     # drop the sprite in
+scene.save("scene.png")                        # PIL image (1x, NEAREST)
+```
+
+`stone47_set` for cut stone, `grass_set`/`stone_set` for the 16-tile sets,
+`seam_test(map_rows)` to flag straight runs / holes / 1-wide corridors.

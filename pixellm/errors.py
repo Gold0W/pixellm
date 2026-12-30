@@ -43,7 +43,7 @@ class GridError(SpecError):
 
 
 class SizeError(SpecError):
-    """Size problem: canvas outside 1..64, window too large, size mismatch."""
+    """Size problem: canvas/window below 1px, or a size mismatch."""
 
 
 class UnknownHouseError(SpecError):

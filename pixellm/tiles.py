@@ -2,7 +2,7 @@
 
 16-tile edge autotiling (N/E/S/W) plus the honest 47-blob set (gated
 corners, concave notches included) for ONE terrain per set, hand-drawn
-props pasted on top, scenes composited bigger than the 64px Canvas cap
+props pasted on top, scenes composited as PIL images
 (PIL-side, NEAREST only).
 
 Mask bits: N=1, E=2, S=4, W=8. A bit is SET where the 4-neighbour in that

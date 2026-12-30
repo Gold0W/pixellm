@@ -306,13 +306,16 @@ def ramp(base_hex: str, steps: int = 4) -> list[str]:
 
 def budget_for_size(w: int, h: int) -> int:
     """Color budget from canvas size (measured medians: 16px assets peak at
-    12 colors, 32px characters sit 8-16, 64px can carry ~24)."""
+    12 colors, 32px characters sit 8-16, 64px can carry ~24, larger canvases
+    get 32 — there is no upper size cap)."""
     m = max(w, h)
     if m <= 16:
         return 12
     if m <= 32:
         return 16
-    return 24
+    if m <= 64:
+        return 24
+    return 32
 
 
 _KEYRING = "oabcdefghijklmnpqrstuvwxyz0123456789"

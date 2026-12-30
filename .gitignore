@@ -14,9 +14,6 @@ venv/
 .DS_Store
 Thumbs.db
 
-# raw third-party downloads: only the curated corpus/ files are kept
-corpus/_downloads/
-
 # local scratch
 scratch_*.py
 *.tmp

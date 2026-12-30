@@ -1,41 +1,92 @@
 # pixellm
 
-**Deterministic pixel-art toolkit for 8–64px sprites, built for AI agents and
+**Deterministic pixel-art toolkit for any canvas size — built for AI agents and
 the people who work with them.** Text is the source of truth, renders are
-reproducible, and feedback comes back as structured findings — not prose.
+reproducible, and feedback comes back as structured findings, not prose.
 
-You bring the art judgment (you already know pixel art: clusters, silhouettes,
-one light, hue-shifted ramps). pixellm gives you exact operations, proven
+You bring the art judgment. pixellm gives you exact operations, proven
 windows, measurement, and an honest verdict.
 
 - One cell = one pixel, integer-only, clipped ops, never anti-aliased
+- **No size cap** — any canvas from 1px up (large canvases auto-scale their
+  previews and get a 32-color budget)
 - Named palette keys with an explicit **ink role** (any palette works)
 - Scriptable `Canvas` + a tiny `.pix` DSL
 - `issues()` → machine-readable findings: `code`, `severity`, `at`, `data`, `fix`
 - `review()` → `keep` / `fix-with-list` / `redo` verdict with exact pixels
 - 43 proven windows (faces, hair, armor, weapons), 7 props, `assemble_figure()`
 - Animation helpers, 16- and 47-tile terrain generators, GIF/sheet/atlas export
-- 161 stdlib `unittest` tests, checked against goldens and a CC0 external corpus
 
-**AI agents: read [AGENTS.md](AGENTS.md) instead of this file.** It is the
-short operator manual.
+**AI agents: read [AGENTS.md](AGENTS.md)** — the operator manual and how-to
+knowledge. This README is for humans.
 
-## Install
+## Download (paste into cmd / PowerShell / terminal)
 
-```powershell
-pip install .            # or: pip install -e .
-python -m unittest discover -s tests   # 161 tests, ~15 s
-python -m pixellm --version
+### 1. One file — `pixellm.py` (recommended)
+
+Everything in a single Python file: `import pixellm` or run the CLI
+(`python pixellm.py --version`).
+
+**Windows cmd:**
+
+```bat
+curl.exe -L -o pixellm.py https://raw.githubusercontent.com/Gold0W/pixellm/main/pixellm.py
 ```
 
-Python 3.10+, `pillow`, `numpy`, `scipy` (only the light engine uses scipy).
+**Windows PowerShell:**
+
+```powershell
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/Gold0W/pixellm/main/pixellm.py -OutFile pixellm.py
+```
+
+**Linux / macOS / Git Bash:**
+
+```bash
+curl -L -o pixellm.py https://raw.githubusercontent.com/Gold0W/pixellm/main/pixellm.py
+```
+
+Direct link (open / save as):
+<https://raw.githubusercontent.com/Gold0W/pixellm/main/pixellm.py>
+
+Then install the dependencies once and check it:
+
+```bat
+pip install pillow numpy scipy
+python -c "import pixellm; print(pixellm.__version__)"
+```
+
+### 2. Zip archive
+
+```bat
+curl.exe -L -o pixellm.zip https://github.com/Gold0W/pixellm/archive/refs/heads/main.zip
+tar -xf pixellm.zip
+pip install ./pixellm-main
+```
+
+Direct link: <https://github.com/Gold0W/pixellm/archive/refs/heads/main.zip>
+
+### 3. git clone
+
+```bat
+git clone https://github.com/Gold0W/pixellm.git
+pip install ./pixellm
+```
+
+### 4. pip straight from GitHub
+
+```bat
+pip install git+https://github.com/Gold0W/pixellm.git
+```
+
+Requirements: Python 3.10+, `pillow`, `numpy`, `scipy` (scipy only for the
+optional light engine). See `requirements.txt`.
 
 ## 60-second tour
 
 ```python
 from pixellm import Canvas, HERO_PALETTE, HERO_RAMPS, HUMAN_32, issues
 
-c = Canvas(32, 32, HERO_PALETTE, HERO_RAMPS)
+c = Canvas(32, 32, HERO_PALETTE, HERO_RAMPS)          # any size >= 1
 c.ellipse("s", 11, 3, 10, 10)                         # head mass
 c.block(12, 7, HUMAN_32)                              # proven 8x6 face window
 c.poly("t", [(10, 14), (22, 14), (21, 23), (11, 23)]) # torso
@@ -47,11 +98,11 @@ for i in issues(c):                                   # structured findings
 
 c.save_txt("hero.txt")            # source of truth: palette + one char per px
 c.save_png("hero_1x.png")         # exact 1x
-c.save_view("hero_view.png")      # grid + 1x + 4x inspection sheet
+c.save_view("hero_view.png")      # grid + 1x + zoom + silhouette sheet
 ```
 
-Look at the 1× first, then 4×, then the solid silhouette. Re-render and look
-every loop.
+Look at the 1× first, then the zoom, then the solid silhouette. Re-render and
+look every loop.
 
 Or the `.pix` DSL (same engine, line-numbered errors):
 
@@ -100,24 +151,15 @@ Codes (full registry in `ISSUE_CODES`): `ragged_row`, `underscore_leak`,
 
 `check(c)` returns a `Validation` with `.ok`, `.warnings`, `.hints`,
 `.fingerprint`, `.issues`, `.counts()`, `.by_code(code)`, `.to_json()`.
-`complete=True` makes the warning *string* list every stray; the structured
-`issues` list is always complete. Hints are deduplicated.
-
 `review(c, refs=None, keeps=None, effect=False, house=None)` returns the
 six-section verdict (`silhouette`, `palette`, `house_style`, `technical`,
-`game_fit`, `verdict`) plus `issues`. `verdict` is `keep`, `fix` (with
-`fix_list` naming exact pixels), or `redo` (hard breaks only).
-`review_folder(dir)` does the same for a frames folder with registration,
-motion and `timings.json` checks.
-
-`fix(c, aggressive=False, keeps=None, house=None, dry_run=True)` repairs
-deterministically in place: despeckle, fill 1px interior holes, optionally
-absorb strays (never touches `keeps` or ink); returns a report.
+`game_fit`, `verdict`) plus `issues`. `fix(c, aggressive=False, keeps=None,
+house=None, dry_run=True)` repairs deterministically in place.
 
 ## The `.txt` format
 
 ```
-# pixellm 1.0.0
+# pixellm 1.1.0
 o = #201722 ink
 s = #e8b07a skin
 S = #b0703f skin shadow
@@ -138,37 +180,9 @@ expected width. `load_png(path [, palette])` reads exact-color PNGs back
 ## Ink is a role, not a key
 
 `Canvas.ink` resolves as: explicit `ink=` argument → `'o'` if present → the
-darkest palette color. `auto_ink()`, `selout()`, `despeckle()`,
-`mud_check()` and every ink readout use the role, so foreign palettes
-(keys named by brightness, no `'o'`) load and draw as-is. Override with
-`--ink KEY` on the CLI.
-
-## `.pix` DSL (same engine, fewer tokens)
-
-```
-size 32 32
-palette o #201722 ink
-palette s #e8b07a skin
-ramp s S
-rect s 10 12 12 10
-limb s 10 14 8 22 3 2
-hband l 11 21 22 2 1
-block 12 7
-> sddssdds
-> ssoSSoss
-auto_ink
-selout top left
-validate 16
-save_txt hero.txt
-save_view out/hero_view.png
-```
-
-Ops: `size palette ramp rect ellipse circle diamond limb hband robe line
-thick px poly flood dither block block_mirror copy paste flip_h flip_v
-auto_ink selout despeckle snapshot undo print validate save_txt save_png
-save_view save_silhouette`. Errors carry line numbers (`DSLError`, a
-`SpecError`). `copy NAME x y w h` / `paste NAME x y [mirror]` reuse regions;
-`print x y w h` dumps a rulered window for copy-edit-paste.
+darkest palette color. `auto_ink()`, `selout()`, `despeckle()`, `mud_check()`
+and every ink readout use the role, so foreign palettes (keys named by
+brightness, no `'o'`) load and draw as-is. Override with `--ink KEY` on the CLI.
 
 ## Canvas ops (integer, clipped, no AA)
 
@@ -198,15 +212,15 @@ composed. `PARTS_INFO` (dims + meaning), `PARTS_KEEPS` (deliberate singles per
 window; `window_keeps("GOBLIN_32", ...)`), `PARTS_MOUNT` (where it attaches and
 which way it faces).
 
-Faces: `HUMAN_32` (in `faces`), `KID_32`, `ELDER_32`, `WOMAN_32`, `GOBLIN_32`,
-`HAPPY_32`, `ANGRY_32`, `SAD_32`, `SURPRISED_32`, `PROFILE_32`, `HOOD_32`,
-`KNIGHT_48` (alias `KNIGHT_FACE`). Hair: `HAIR_SHORT_32`, `HAIR_SPIKY_32`,
-`HAIR_LONG_32`, `HAIR_PONYTAIL_32`. Armor: `TUNIC_32`, `PLATE_32`,
-`ROBE_BODICE_32`, `SHIELD_16`, `HELM_NASAL_32`, `HELM_KETTLE_32`,
-`GREAVE_32`, `PAULDRON_32`. Hands: `FIST_32`, `GRIP_32`, `OPEN_32`, `FIST_24`,
-`GRIP_24`, `HAND_16`, `FOOT_16`. Weapons: `AXE_16`, `SWORD_16`, `SPEAR_16`,
-`BOW_16`, `HAMMER_16`, `DAGGER_16`, `STAFF_16`, `GEM_16`. Trims: `TRIM_BAND`,
-`TRIM_ARC`, `RIVETS_M`. Misc: `ELF_EARS`, `BOOTS_32`.
+Faces: `HUMAN_32`, `KID_32`, `ELDER_32`, `WOMAN_32`, `GOBLIN_32`, `HAPPY_32`,
+`ANGRY_32`, `SAD_32`, `SURPRISED_32`, `PROFILE_32`, `HOOD_32`, `KNIGHT_48`
+(alias `KNIGHT_FACE`). Hair: `HAIR_SHORT_32`, `HAIR_SPIKY_32`, `HAIR_LONG_32`,
+`HAIR_PONYTAIL_32`. Armor: `TUNIC_32`, `PLATE_32`, `ROBE_BODICE_32`,
+`SHIELD_16`, `HELM_NASAL_32`, `HELM_KETTLE_32`, `GREAVE_32`, `PAULDRON_32`.
+Hands: `FIST_32`, `GRIP_32`, `OPEN_32`, `FIST_24`, `GRIP_24`, `HAND_16`,
+`FOOT_16`. Weapons: `AXE_16`, `SWORD_16`, `SPEAR_16`, `BOW_16`, `HAMMER_16`,
+`DAGGER_16`, `STAFF_16`, `GEM_16`. Trims: `TRIM_BAND`, `TRIM_ARC`, `RIVETS_M`.
+Misc: `ELF_EARS`, `BOOTS_32`.
 
 `pixellm.props` — scenery: `ROCK_8`, `BUSH_10`, `FLOWER_6`, `TREE_16`,
 `CHEST_12`, `BARREL_10`, `TORCH_10`.
@@ -237,8 +251,6 @@ tips=None)` gives diffs, holds, loop seam, spacing, easing, anticipation.
 `TIMINGS` presets: `idle`, `walk`, `blink`, `attack`, `heavy`, `hurt`, `cast`.
 `save_gif(frames, path, scale=4, durations=..., tags=...)` writes a
 transparent GIF plus a JSON atlas sidecar; `save_sheet`, `save_onion(markers=)`.
-`save_gif` and `save_sheet` always emit the Aseprite-style atlas JSON (rects,
-durations, `frameTags`, `meta`) validated against `atlas.schema.json`.
 
 ## Tiles (`pixellm.tiles`)
 
@@ -253,9 +265,9 @@ durations, `frameTags`, `meta`) validated against `atlas.schema.json`.
 `HERO_PALETTE` + `HERO_RAMPS` (hand-tuned), `PICO8`, `SWEETIE16`, `ENDESGA16`
 and their derived ramps (`derive_ramps`, `HOUSE_RAMPS`, `house_palette`).
 `ramp(hex, steps)` builds a hue-shifted ramp; `budget_for_size(w, h)` is the
-color budget (≤16px: 12, ≤32px: 16, else 24); `load_hex` / `load_gpl` read
-Lospec/GIMP palettes. `HERO_TO_ENDESGA` / `ENDESGA_TO_HERO` are measured
-remap tables for `remap_window(rows, mapping)`.
+color budget (≤16px: 12, ≤32px: 16, ≤64px: 24, larger: 32); `load_hex` /
+`load_gpl` read Lospec/GIMP palettes. `HERO_TO_ENDESGA` / `ENDESGA_TO_HERO`
+are measured remap tables for `remap_window(rows, mapping)`.
 
 ## Export (`pixellm.export`)
 
@@ -270,7 +282,7 @@ remap tables for `remap_window(rows, mapping)`.
 | `pixellm render spec` | run `.pix` or render `.txt` → 1x + view |
 | `pixellm check spec [--json] [--keeps K..] [--keeps-file F] [--effect] [--house H] [--ink K] [--max N]` | validate; JSON includes structured `issues`; exit 0 ok / 1 errors |
 | `pixellm review spec\|dir [--json] [--sheet out.png] ...` | verdict + fix list; exit 0 keep / 1 fix / 2 redo |
-| `pixellm fix spec [--out|--in-place] [--aggressive] [--dry-run] [--json]` | safe auto-repairs |
+| `pixellm fix spec [--out\|--in-place] [--aggressive] [--dry-run] [--json]` | safe auto-repairs |
 | `pixellm text img [--out file.txt]` | PNG → sprite text (rulered) |
 | `pixellm gif frames... --out a.gif [--duration ..] [--tags ..] [--bg none]` | GIF + atlas JSON |
 | `pixellm sheet specs... --out s.png [--padding N]` | critique/packed sheet |
@@ -279,6 +291,9 @@ remap tables for `remap_window(rows, mapping)`.
 | `pixellm watch spec [--exec]` | re-render on save |
 | `pixellm capabilities` | JSON feature map: commands, windows, houses, issue codes, errors |
 | `pixellm --version` | version |
+
+When using the single file, run it as `python pixellm.py <command> ...`
+(identical CLI).
 
 ## Errors
 
@@ -294,54 +309,23 @@ PixellmError
 └── HistoryError (IndexError)
 ```
 
-## Example scripts (`examples/`)
-
-| file | shows |
-|---|---|
-| `quickstart.py` | the v1.0 loop: build → `issues()` → fix the flagged pixel → `review()` → export |
-| `hero32.py` | 32×32 hero (grid route) |
-| `hero48.py` | 48×48 knight (hand/window route) |
-| `npc48.py` | 32×48 construct route (`light.py` Figure engine) |
-| `goblin32.py`, `slime16.py`, `picoslime16.py` | enemies, house palette proof |
-| `potion16.py` + `potion16.pix` | 16px grid route, Python + DSL |
-| `gem16.py` | 16px gem (ramp + selout) |
-| `mage32.py` | 4-frame cast golden (blesses `TIMINGS["cast"]`) |
-| `attack32.py` | 4-frame slash golden (blesses `TIMINGS["attack"]`) |
-| `walk32.py`, `take_hit_demo.py`, `cloth_lag.py` | walk cycle, hit flash, lagged tail |
-| `hairstyles.py`, `armory.py`, `parts_gallery.py`, `props_gallery.py` | window proofs + galleries |
-| `meadow.py`, `meadow47.py`, `courtyard47.py` | tile scene assembly |
-| `coverage_audit.py`, `corpus_audit.py` | window audit, external corpus calibration |
-
-Run any with `python examples/<name>.py` from the repo root.
-
-## Repo layout
+## What's in this repo
 
 ```
-pixellm/      the package (canvas, validate, review, fix, export, dsl, anim, tiles,
-              parts, props, recipes, faces, style, light, errors, __main__)
-tests/        161 unittest tests (stdlib only)
-examples/     runnable proofs
-sprites/      golden outputs (txt + png + gif + json)
-corpus/       CC0 external sprites for calibration (see corpus/SOURCES.md)
-brute_v2/     PICO-8 brute animation fixture
-AGENTS.md     operator manual for AI agents
-RESEARCH.md   why the thresholds are what they are (calibration log)
-CHANGELOG.md  release notes
-WISHLIST.md   remaining pixellm-specific gaps
+pixellm.py       single-file build — the whole library in one downloadable file
+pixellm/         the package (same API; `pip install .` works from a clone)
+AGENTS.md        AI-agent manual + how-to recipes
+README.md        this file
+LICENSE          MIT
+pyproject.toml   packaging metadata (pip install)
+requirements.txt pillow numpy scipy
+tools/           build_single_file.py — regenerates pixellm.py from pixellm/
 ```
-
-## Corpus
-
-`corpus/` holds 132 CC0 16×16 tiles (Kenney Tiny Dungeon) and 3 CC0 sheets.
-`examples/corpus_audit.py` loads them with `load_png`, runs `check` + `review`,
-and prints a calibration rollup: 132 sprites, 0 redo, every tile inside the
-16px budget, 26 keep / 106 fix (remaining notes are deliberate 1px details and
-dark fills).
 
 ## Limits
 
-- 8–64px per canvas. 64×64 is the text ceiling; bigger needs a concept + crop.
-- One pixel size per scene, integer scales only, no partial alpha.
+- Any canvas size from 1px up — no upper cap. One pixel size per scene,
+  integer scales only, no partial alpha.
 - Not a new language: the DSL lives inside Python.
 
 ## License

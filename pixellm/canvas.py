@@ -64,8 +64,8 @@ class Canvas:
 
     def __init__(self, w: int, h: int, palette: dict[str, str],
                  ramps: dict[str, str] | None = None, ink: str | None = None):
-        if not (1 <= w <= 64 and 1 <= h <= 64):
-            raise SizeError(f"pixellm supports 1..64px, got {w}x{h}")
+        if w < 1 or h < 1:
+            raise SizeError(f"canvas size must be >= 1, got {w}x{h}")
         if "." in palette:
             raise PaletteError("'.' is reserved for transparent, remove from palette")
         for k in list(palette):
@@ -495,8 +495,8 @@ class Canvas:
 
     def print_window(self, x: int, y: int, w: int, h: int) -> str:
         """Window with ruler, ready to copy into block(). Like --window tools."""
-        if w > 16 or h > 16:
-            raise SizeError(f"windows are <=16x16 (one feature), got {w}x{h}")
+        if w < 1 or h < 1:
+            raise SizeError(f"window size must be >= 1, got {w}x{h}")
         rows = self.window(x, y, w, h)
         head = "   " + "".join(str((x + i) % 10) for i in range(w))
         out = [f"win {x},{y} {w}x{h}", head]

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pixellm"
-version = "1.0.0"
-description = "Deterministic pixel-art toolkit for 8..64px sprites: text is truth, renders are reproducible, findings are structured"
+version = "1.1.0"
+description = "Deterministic pixel-art toolkit (any canvas size): text is truth, renders are reproducible, findings are structured"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -30,6 +30,3 @@ packages = ["pixellm"]
 
 [tool.setuptools.package-data]
 pixellm = ["py.typed"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]

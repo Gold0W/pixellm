@@ -92,8 +92,6 @@ def cmd_text(args) -> int:
     from .canvas import Canvas
     img = Image.open(args.image).convert("RGBA")
     w, h = img.size
-    if max(w, h) > 64:
-        print(f"note: {w}x{h} exceeds 64px text range; crop first", file=sys.stderr)
     px = img.load()
     pal: dict[tuple, str] = {}
     keys = "osSHdHwtTlLmMRcbuypgyf..."
@@ -357,8 +355,8 @@ def cmd_new(args) -> int:
         return 1
     pal, ramps = pals[args.palette]
     w, h = args.size
-    if not (1 <= w <= 64 and 1 <= h <= 64):
-        print(f"size must be 1..64, got {w}x{h}", file=sys.stderr)
+    if w < 1 or h < 1:
+        print(f"size must be >= 1, got {w}x{h}", file=sys.stderr)
         return 1
     out = args.out or f"{args.name}.py"
     # plain lines (no nested f-string tricks): scaffold must run verbatim
@@ -417,8 +415,8 @@ def cmd_new_anim(args) -> int:
         return 1
     pal, ramps = pals[args.palette]
     w, h = args.size
-    if not (1 <= w <= 64 and 1 <= h <= 64):
-        print(f"size must be 1..64, got {w}x{h}", file=sys.stderr)
+    if w < 1 or h < 1:
+        print(f"size must be >= 1, got {w}x{h}", file=sys.stderr)
         return 1
     frames = list(args.frames or ["idle"])
     if len(frames) < 1:
@@ -558,8 +556,9 @@ def cmd_capabilities(args) -> int:
     caps = {
         "version": __version__,
         "commands": list(getattr(args, "_commands", ())),
-        "canvas": {"min": 1, "max": 64,
-                   "note": "8..64 is the practical range; 64 is the text ceiling"},
+        "canvas": {"min": 1, "max": None,
+                   "note": "no upper size cap: any canvas from 1px up; big "
+                           "canvases auto-scale save_view and get a 32-color budget"},
         "palette_keys": len(_KEYRING),
         "houses": sorted(HOUSES),
         "parts_windows": sorted(PARTS_WINDOWS),
@@ -582,7 +581,7 @@ def main(argv: list[str] | None = None) -> int:
         from . import __version__
         print(f"pixellm {__version__}")
         return 0
-    ap = argparse.ArgumentParser(prog="pixellm", description="Deterministic pixel-art toolkit for 8..64px sprites: text is truth, findings are structured")
+    ap = argparse.ArgumentParser(prog="pixellm", description="Deterministic pixel-art toolkit (any canvas size): text is truth, findings are structured")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("render", help="run a .pix spec (saves per spec) or render a .txt to 1x + view")
