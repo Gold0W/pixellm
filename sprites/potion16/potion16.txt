@@ -1,3 +1,4 @@
+# pixellm 1.0.0
 C = #d9a066
 G = #7f9aa8
 R = #f0645c
